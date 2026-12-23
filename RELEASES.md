@@ -16,6 +16,16 @@ sure the number comes next, the name starts with the right letter and is one of 
 look-alike), and the date is in order. The workflow then puts the number and the friend on the toy (hold HOME), the
 website, the installer and the browser version, and makes a GitHub release with the FM-1 packages.
 
+## 21 · Unicorn · December 23, 2026
+
+- MY BEAT: turn ALGORITHM two steps left of 1 FRIEND for a beat of your own. Four drums with faces, 16 steps each. The
+  white keys put the chosen drum on a step or take it off, and the first four black keys choose the drum.
+- PRESETS changes the kit: Scissors, Beat Bot, Toy Drum, Bongo, Monkey, Train or Boombox. KNOB 1 makes the drums big and
+  low or small and high, KNOB 3 adds echo and KNOB 4 makes the beat swing. The top row's effects work on the drums there.
+- HOME wipes one drum, and HOME again brings it back. REC held for 2 seconds starts a new beat.
+- The beat keeps playing when you go back to a friend, so you can play the piano over it. SEQ and WRITE have it after
+  BREAK, and it's still there tomorrow. An idea from TrancTranc on GitHub.
+
 ## 20 · Turtle · December 23, 2026
 
 - SOUND LAB: turn ALGORITHM one step left of 1 FRIEND and the four knobs shape the friend's sound. BRIGHT goes from dark

@@ -544,6 +544,14 @@ EXPORT uint32_t web_kid_lab(void)       /* (kid_test.mjs: the SOUND LAB: BRIGHT 
     return (uint32_t)(kl.bright + 4) | (uint32_t)(kl.shape + 4) << 4 | (uint32_t)kid.echo << 8 | (uint32_t)kid.wiggle << 12 |
            (uint32_t)(kid.mode == KM_LAB) << 16 | (uint32_t)(kl.before != 0u) << 17 | (uint32_t)(uint16_t)klf.rx << 20;
 }
+EXPORT uint32_t web_kid_grid(uint32_t r) { return kg.hit[r % KG_ROWS]; }   /* (kid_test.mjs: MY BEAT: a drum's steps, */
+EXPORT uint32_t web_kid_grid_set(void)                                         /* .. its drum, TUNE + 4, ECHO, SWING, tempo, in it */
+{
+    return kg.row | (uint32_t)(kg.tune + 4) << 4 | (uint32_t)kg.echo << 8 | (uint32_t)kg.swing << 12 | (uint32_t)kg.bpm << 16 |
+           (uint32_t)KG_ON() << 24;
+}
+EXPORT uint32_t web_kid_grid_kit(void) { return kg.kit; }
+EXPORT uint32_t web_seq_at(void) { return trk[3].seq_idx; }                    /* .. and the step playing) */
 EXPORT int32_t web_kid_param(uint32_t i) { return i < P_COUNT ? trk[0].p[i] : 0; }     /* (.. a value of the friend's sound) */
 EXPORT uint32_t web_kid_cheer(void) { return kid.cheer_n | ((uint32_t)kid.cheer_on << 8); }   /* (kid_test.mjs: the cheer's notes left, and sounding) */
 EXPORT uint32_t web_kid_friend(void) { return kid.fr; }
