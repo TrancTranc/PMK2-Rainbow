@@ -46,6 +46,7 @@ Thank you to the people who suggested these on r/MVaveFM1:
 | Undiy (GitHub) | Rainbow mode in Russian | **Rainbow mode in Russian**: Cyrillic capitals, ДО РЕ МИ, Russian names and two Russian songs |
 | mentoc3000 (GitHub) | The Rainbow mode name on the installer and the FM-1, and a site that keeps working when a firmware build fails | The installer's and FM-1's name; the site's fallback |
 | TrancTranc (GitHub) | Sound design for a kid: shape the sound with the knobs and see the friend change with it | **SOUND LAB** (ALGORITHM): BRIGHT, SHAPE, SPARKLE and WOBBLE, and HOME to compare |
+| TrancTranc (GitHub) | A drum grid for a kid to program | **MY BEAT** (ALGORITHM): four drums, 16 steps, seven kits |
 | rondlite (GitHub) | Better Dutch: names without double meanings, lines finished and grammatical | **Rainbow mode in Dutch**, revised |
 
 The characters are original drawings in the spirit of the suggestions, not copies. They are credited on the website and on the

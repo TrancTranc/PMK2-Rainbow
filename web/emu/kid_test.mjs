@@ -4,7 +4,7 @@
 // Checks: it is on from power-up (the hello, then the friend's name in the band), a key sounds and shows its letter in the bubble,
 // PRESETS changes the friend (the band), every friend sounds at about the same level, MASTER is capped, PLAY starts
 // the beat, the top row's tapped effects (and that a key after the tap still sounds), the staff, the grown-ups' VOLUME and the limiter,
-// the SOUND LAB, 21 beats on SEQ, REC's skies, and HOME + SAVE held 3 s leaves for the full Felucca. With OUT_DIR, a screenshot of each step (.ppm).
+// the SOUND LAB, MY BEAT, 21 beats on SEQ, REC's skies, and HOME + SAVE held 3 s leaves for the full Felucca. With OUT_DIR, a screenshot of each step (.ppm).
 import fs from "fs";
 
 const wasmPath = process.argv[2] || "build/emu/felucca.wasm", outDir = process.argv[3];
@@ -1327,7 +1327,7 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
     return { hz: Math.round(Math.sqrt(d / e) * 44100 / 2 / Math.PI), pk, ms: Math.round(last / 44.1) };
   };
   for (let i = 0; i < 12; i++) turn(EN.ALGO, -1);
-  turn(EN.ALGO, 1);                                                             // 1 FRIEND
+  turn(EN.ALGO, 1); turn(EN.ALGO, 1);                                                             // 1 FRIEND
   ex.web_kid_friend_set(0); render(300);
   turn(EN.K3, -8); turn(EN.K4, -8); turn(EN.K1, 0);
   ex.web_kid_friend_set(50); render(300);                                       // ELEPHANT: a sound that holds
@@ -1421,6 +1421,151 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   turn(EN.ALGO, 1);
   ex.web_kid_friend_set(0); render(300);
   check("all back: DUCKY as it came", set() === "0,0,0,0" && !lab().on);
+}
+
+// MY BEAT (kid_grid.c): ALGORITHM two steps left of 1 FRIEND: the white keys are the 16 steps of the chosen drum, the first four
+// black keys choose it; PRESETS the kit, KNOB 1, 3 and 4 big and small, echo and swing; HOME wipes the drum and brings it
+// back, REC held 2 s a new one; it stays on outside, SEQ and WRITE have it, and it is kept over power-off
+{
+  const st = (e = ex) => { const v = e.web_kid_grid_set(); return { row: v & 15, tune: ((v >> 4) & 15) - 4, echo: (v >> 8) & 15, swing: (v >> 12) & 15, bpm: (v >> 16) & 255, on: (v >> 24) & 1 }; };
+  const hits = (e = ex) => [0, 1, 2, 3].map((r) => e.web_kid_grid(r).toString(16)).join();
+  const turn = (r, d) => { ex.web_enc(r, d); render(150); };
+  const tap = (b, ms = 80) => { ex.web_buttons(1 << b); render(ms); ex.web_buttons(0); render(120); };
+  const key = (k) => { ex.web_keys(1 << k); render(60); ex.web_keys(0); render(60); };
+  const WHITE_KEY = [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26], BLACK_KEY = [1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25];
+  const step = (i) => key(WHITE_KEY[i]), drum = (r) => key(BLACK_KEY[r]);
+  const loud = (ms) => { const p = peak; peak = 0; render(ms); const v = peak; peak = p; return v; };
+  const lit = () => ex.web_lit_keys() >>> 0, word = () => { let s = ""; for (let i = 0, c; (c = ex.web_kid_txt(i)); i++) s += String.fromCharCode(c); return s; };
+  const en = !ex.web_kid_translated();
+  if (ex.web_playing()) tap(B.PLAY);
+  turn(EN.ALGO, -1); turn(EN.ALGO, -1);
+  shot("grid_card");
+  check("MY BEAT: ALGORITHM two steps left, its card", st().on && ex.web_kid_card() !== 0);
+  check("..a kick on every beat to begin with", hits() === "1111,0,0,0");
+  render(1500);
+  peak = 0; ex.web_keys(1 << WHITE_KEY[2]); render(200); ex.web_keys(0); render(100);
+  check(`a white key: a kick on step 3, heard (${peak.toFixed(2)}), the card gone`, hits() === "1115,0,0,0" && peak > 0.03 && !ex.web_kid_card());
+  check("..its key lit, with the steps and the drum's key", lit() === [0, 2, 4, 8, 12].reduce((m, i) => m | 1 << WHITE_KEY[i], 1 << BLACK_KEY[0]));
+  render(600);
+  peak = 0; step(2); render(200);
+  check("the same key: out again, with no sound", hits() === "1111,0,0,0" && peak < 0.01);
+  peak = 0; drum(1); render(100);
+  check(`a black key: the snare, heard (${peak.toFixed(2)})`, st().row === 1 && peak > 0.03);
+  render(1500);
+  check(`..its word in the band ("${word()}")`, !en || word() === "SNARE");
+  step(4); step(12);
+  drum(2); for (const i of [0, 2, 4, 6, 8, 10, 12, 14]) step(i);
+  drum(3); step(12); step(15);
+  check(`four drums (${hits()})`, hits() === "1111,1010,5555,9000");
+  drum(5);
+  check("the other black keys do nothing", st().row === 3 && hits() === "1111,1010,5555,9000");
+  shot("grid");
+  tap(B.OCTUP);
+  check("OCT+: the drum above", st().row === 2);
+  tap(B.OCTDN); tap(B.OCTDN);
+  check("OCT-: the one under, round to the first", st().row === 0);
+  const track = () => Array.from({ length: 16 }, (_, i) => ex.web_step(3, i) >> 8);
+  const want = (lanes, hs) => Array.from({ length: 16 }, (_, i) => hs.reduce((m, h, r) => m | ((h >> i) & 1) << lanes[r], 0)).join();
+  check("the sequencer has exactly those hits", track().join() === want([0, 1, 3, 2], [0x1111, 0x1010, 0x5555, 0x9000]));
+
+  // it plays: the steps where they were put, in time (100 BPM: a step 150 ms)
+  tap(B.PLAY);
+  const on = ex.web_playing(), seen = new Map(); let last = -1;
+  for (let i = 0; i < 1200; i++) { render(4); const a = ex.web_seq_at(); if (a !== last) { seen.set(a, (seen.get(a) || 0) + 1); last = a; } }
+  check(`PLAY: 16 steps, two bars in 4.8 s (${[...seen.values()].join("")})`, on && seen.size === 16 && [...seen.values()].every((n) => n >= 2 && n <= 3));
+  render(130); shot("grid_play");
+  let inv = 0;
+  for (let i = 0; i < 200; i++) { render(5); const a = ex.web_seq_at(), w = (lit() >>> WHITE_KEY[a]) & 1; inv += w !== ((ex.web_kid_grid(0) >> a) & 1); }
+  check(`..the playing step's key the other way round (${inv} of 200 looks)`, inv > 150);
+  // what the screen shows while it plays and changes is what a whole new picture would show
+  const pic = () => new Uint16Array(mem.buffer, ex.web_screen(), 240 * 240).slice();
+  step(5); drum(1); step(7); turn(EN.SELECT, 1); render(1900);
+  tap(B.PLAY); render(1500);
+  const a = pic(); turn(EN.K2, 1); turn(EN.K2, -1); render(1700);
+  const b = pic(); let off = 0; for (let i = 0; i < a.length; i++) off += a[i] !== b[i];
+  check(`the screen, drawn piece by piece, is the same drawn whole (${off} px off)`, off === 0);
+  check("SELECT: its own tempo", st().bpm === 105);
+  drum(0); step(5); drum(1); step(7); turn(EN.SELECT, -1);
+  check("..all as it was", hits() === "1111,1010,5555,9000" && st().bpm === 100);
+
+  // the knobs and the effects are the drums'
+  const beat = () => { render(900); ex.web_buttons(1 << B.PLAY); render(20); ex.web_buttons(0); const x = []; for (let k = 0; k < 44100 * 2; k += 128) { ex.web_render(128); x.push(...new Float32Array(mem.buffer, ex.web_out_l(), 128)); } ex.web_buttons(1 << B.PLAY); render(40); ex.web_buttons(0); render(900); let e = 0, d = 0, pk = 0; x.forEach((v, i) => { e += v * v; pk = Math.max(pk, Math.abs(v)); if (i) d += (v - x[i - 1]) ** 2; }); return { rms: Math.sqrt(e / x.length), hz: Math.sqrt(d / e) * 44100 / 2 / Math.PI, pk }; };
+  const plain = beat();
+  turn(EN.K1, -4); check(`KNOB 1 left: big ("${word()}")`, st().tune === -4 && (!en || word() === "BIG")); shot("grid_big");
+  const big = beat();
+  turn(EN.K1, 8); const small = beat(); shot("grid_small");
+  check(`..lower, or higher (${Math.round(big.hz)} < ${Math.round(plain.hz)} < ${Math.round(small.hz)} Hz)`, big.hz < plain.hz && plain.hz < small.hz);
+  turn(EN.K1, -4);
+  turn(EN.K4, 8); check(`KNOB 4: swing ("${word()}")`, st().swing === 8 && (!en || word() === "SWING"));
+  tap(B.PLAY); const when = []; last = ex.web_seq_at();
+  for (let i = 0; i < 2600; i++) { render(1); const s = ex.web_seq_at(); if (s !== last) { when.push([s, i]); last = s; } }
+  tap(B.PLAY);
+  const len = when.slice(1).map(([, t], i) => [when[i][0] & 1, t - when[i][1]]), even = len.filter(([o]) => !o).map(([, t]) => t), odd = len.filter(([o]) => o).map(([, t]) => t);
+  check(`..long and short steps (${even[1]}, ${odd[1]} ms)`, even[1] > odd[1] + 40);
+  turn(EN.K4, -8);
+  turn(EN.K3, 8); const echo = beat(); turn(EN.K3, -8);
+  check(`KNOB 3: echo (rms ${plain.rms.toFixed(4)} to ${echo.rms.toFixed(4)})`, echo.rms > plain.rms * 1.03);
+  tap(B.EDIT); const giant = beat(); tap(B.EDIT); tap(B.EDIT);
+  check(`the top row, on the drums (GIANT ${Math.round(giant.hz)} Hz)`, giant.hz < plain.hz * 0.95);
+
+  tap(B.PLAY); tap(B.FX); render(1200); const hic = loud(300); tap(B.PLAY); render(1500);
+  check(`..HICCUP repeats them, and stops with the beat (${hic.toFixed(2)})`, hic > 0.02 && loud(500) < 0.005);
+  tap(B.FX); tap(B.FX); render(300);
+
+  // every kit: a drum friend's, all four drums heard, about as loud as the other beats
+  const kits = [], quiet = [], pks = [], k0 = ex.web_kid_grid_kit();
+  do {
+    const f = ex.web_kid_grid_kit(); kits.push(f);
+    for (let r = 0; r < 4; r++) { render(700); peak = 0; drum(r); render(150); if (peak < 0.02 * ex.web_master_q12() / 2048) quiet.push(`${f}:${r}`); }
+    pks.push(beat().rms); shot(`grid_kit${kits.length}`);
+    turn(EN.PRESETS, 1);
+  } while (ex.web_kid_grid_kit() !== k0 && kits.length < 20);
+  check(`PRESETS: ${kits.length} kits, every drum heard${quiet.length ? " but " + quiet.join() : ""}`, kits.length === 7 && !quiet.length);
+  check(`..about as loud as each other (${pks.map((v) => v.toFixed(3)).join(" ")})`, Math.max(...pks) < Math.min(...pks) * 2.6);
+  check("..the steps stay", hits() === "1111,1010,5555,9000");
+
+  // HOME, REC
+  drum(2); tap(B.HOME);
+  check("HOME: the drum's steps wiped", hits() === "1111,1010,0,9000" && track().join() === want([0, 1, 3, 2], [0x1111, 0x1010, 0, 0x9000]));
+  tap(B.HOME);
+  check("HOME again: they are back", hits() === "1111,1010,5555,9000");
+  const fr = ex.web_kid_friend();
+  tap(B.REC); check("REC tapped: nothing (held: a new beat)", hits() === "1111,1010,5555,9000");
+  turn(EN.PRESETS, 1); turn(EN.K1, 2); render(4500);                             // (BEAT BOT; and saved, stopped)
+
+  // outside: it plays under the friend, on every friend, until SEQ
+  turn(EN.ALGO, 1); turn(EN.ALGO, 1);
+  check("1 FRIEND: PLAY has it still", !st().on && ex.web_kid_beat() === 21 && ex.web_kid_friend() === fr);
+  tap(B.PLAY); peak = 0; render(600); const alone = peak; ex.web_keys(1 << 12); render(200);
+  check(`..and a key plays the friend over it (peak ${alone.toFixed(2)})`, ex.web_playing() && alone > 0.02 && ex.web_voices(0) > 0);
+  ex.web_keys(0); render(100); turn(EN.PRESETS, 1);
+  check("another friend: it stays on", ex.web_kid_beat() === 21);
+  turn(EN.PRESETS, -1); tap(B.PLAY);
+  const mineE = [0, 1].map((i) => ex.web_step(3, i));
+  tap(B.SEQ); check("SEQ: DANCE, the first", ex.web_kid_beat() === 0 && hits() === "1111,1010,5555,9000");
+  for (let i = 0; i < 21; i++) tap(B.SEQ);
+  check("..and round to it, after BREAK", ex.web_kid_beat() === 21 && [0, 1].every((i) => ex.web_step(3, i) === mineE[i]));
+  tap(B.SAVE); let n = 0; while (ex.web_kid_wbeat() !== 22 && n++ < 30) tap(B.SEQ);
+  check("WRITE has it too", ex.web_kid_wbeat() === 22 && ex.web_step(3, 0) >> 8 === 9);
+  n = 0; while (ex.web_kid_wbeat() !== 0 && n++ < 30) tap(B.SEQ);
+  tap(B.SAVE); check("..and out of WRITE it is on again", ex.web_kid_beat() === 21);
+
+  // off and on again
+  render(4500);
+  const nor = new Uint8Array(mem.buffer, ex.web_nor(), ex.web_nor_size()).slice();
+  const { instance: i2 } = await WebAssembly.instantiate(fs.readFileSync(wasmPath), {}), e2 = i2.exports;
+  e2._initialize(); new Uint8Array(e2.memory.buffer, e2.web_nor(), e2.web_nor_size()).set(nor); e2.web_boot();
+  for (let i = 0; i < 700; i++) e2.web_render(128);
+  check(`off and on: kept (${hits(e2)}, kit ${e2.web_kid_grid_kit()}, big and small ${st(e2).tune})`, hits(e2) === hits() && e2.web_kid_grid_kit() === ex.web_kid_grid_kit() && st(e2).tune === 2 && st(e2).bpm === 100);
+
+  turn(EN.ALGO, -1); turn(EN.ALGO, -1);
+  ex.web_buttons(1 << B.REC); render(2300); ex.web_buttons(0); render(100);
+  check(`REC held 2 s: a new beat ("${word()}")`, hits() === "0,0,0,0" && (!en || word() === "NEW BEAT") && track().every((v) => v === 0));
+  shot("grid_new");
+  turn(EN.K1, -2); turn(EN.PRESETS, -1); turn(EN.ALGO, 1); turn(EN.ALGO, 1);
+  check("an empty one: outside, the friend's own beat", ex.web_kid_beat() !== 21);
+  for (let i = 0, was = 0; i < 22; i++) { tap(B.SEQ); if (ex.web_kid_beat() === 21) was++; if (i === 21) check("..and SEQ passes it by", was === 0); }
+  ex.web_kid_friend_set(1); render(50); ex.web_kid_friend_set(0); render(300);
 }
 
 for (const r of [EN.K1, EN.K2, EN.K3, EN.K4, EN.ALGO, EN.SELECT]) { ex.web_enc(r, 3); render(200); }

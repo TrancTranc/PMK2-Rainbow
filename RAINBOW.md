@@ -13,7 +13,7 @@ at the next power-on.
 | --- | --- |
 | Keys | Play the friend's sound. The note's letter shows big in the band at the bottom, in its own color, and the friend hops. A music staff drops in at the top and writes the note (see below). |
 | PRESETS | Next or previous friend (103 of them, and a secret one; each with its own picture, sound, home sky and favorite beat). |
-| ALGORITHM | How the keys play, one step per turn (below): 1 FRIEND, 3 FRIENDS, STRUM, ACCORDION, GUESS, FOLLOW, CHORDS, COPY ME, ECHO BEAT, HIGH OR LOW. One step left of 1 FRIEND: SOUND LAB. |
+| ALGORITHM | How the keys play, one step per turn (below): 1 FRIEND, 3 FRIENDS, STRUM, ACCORDION, GUESS, FOLLOW, CHORDS, COPY ME, ECHO BEAT, HIGH OR LOW. One step left of 1 FRIEND: SOUND LAB. Two: MY BEAT. |
 | SELECT | The beat slower or faster (SLOW, WALK, FAST). |
 | KNOB 1 | Big and small. Low notes make a big friend, high notes a small one. OCT- and OCT+ do the same. |
 | KNOB 2 | Day to night. The sky darkens, the sun sets, the moon comes out, and the sound gets softer and darker. |
@@ -27,7 +27,7 @@ at the next power-on.
 | GLO | Tap: FREEZE. The sound freezes in place and the friend turns to ice. Tap again: RADIO. Only the middle of the sound, as from a little old radio, and the friend in old photo browns. |
 | | Two effects a button: a tap turns on its first (the button lit), the next tap its second (the button blinking), the next tap turns it off. One at a time: a tap on another button switches to that one's first. They change the friend's sound only: the beat plays on as it was. An effect stays on until it's tapped off or the FM-1 is switched off. HICCUP, BUZZ, BACKWARDS, SLEEPY and FREEZE start again on every new note of the friend's (a key, GUESS, COPY ME, WRITE's song), so a key pressed after the tap always sounds; HICCUP, BUZZ and BACKWARDS stop a quarter second after the friend goes quiet, and FREEZE holds what it caught. |
 | PLAY | Starts and stops the beat: drums and a bass line that is always in key, so anything played fits. The friend dances. |
-| SEQ | The next beat (21): DANCE, MARCH, SPOOKY, ROCK, DISCO, HIP HOP, TRAIN, SAMBA, REGGAE, LULLABY, HOEDOWN, LOFI, ACID, POLKA, BOSSA, FUNK, SKA, TRAP, SALSA, SHUFFLE, BREAK (Felucca's own drum loop, played back as it was made, at 120 BPM). |
+| SEQ | The next beat (21): DANCE, MARCH, SPOOKY, ROCK, DISCO, HIP HOP, TRAIN, SAMBA, REGGAE, LULLABY, HOEDOWN, LOFI, ACID, POLKA, BOSSA, FUNK, SKA, TRAP, SALSA, SHUFFLE, BREAK (Felucca's own drum loop, played back as it was made, at 120 BPM). Then MY BEAT, once the child has made one. |
 | ARP | Sparkle: a held key plays up and down by itself. In ACCORDION it has three settings, one a press: SPARKLE TUNE (the white keys sparkle while the black keys' chords hold steady), SPARKLE ALL (the chords sparkle too) and off. |
 | REC | The next sky (rainbow, stars, hearts, bubbles, flowers, confetti, clouds, snow, autumn leaves, desert, the street, under the sea, rain, fireworks, and the secret northern lights), with confetti. |
 | HOME | A surprise friend, with confetti. Held for 1 second it opens the grown-ups' VOLUME instead (below). |
@@ -47,6 +47,7 @@ at the next power-on.
 
 | Setting | What the keys do |
 | --- | --- |
+| MY BEAT | Two steps left of 1 FRIEND. The keys are a drum grid: the child's own beat ([below](#my-beat)). |
 | SOUND LAB | One step left of 1 FRIEND. Each key plays its note, and the knobs shape the friend's sound ([below](#sound-lab)). |
 | 1 FRIEND | Each key plays its note. |
 | 3 FRIENDS | Each key plays the major chord built on it, black keys too, and three friends sing. D plays D major (D, F#, A), C# plays C# major. Not every chord is in key, and that's the fun: some pairs sound like magic (C, then A#, then C, or C then E), and finding them is the game. The band shows the chord: its letters in their colors and its name. Friends whose sound is one note at a time (a lead or a bass, like VACUUM or T-REX) sing the whole chord here, and in STRUM and ACCORDION too; in 1 FRIEND they keep their one-note slide. |
@@ -59,7 +60,7 @@ at the next power-on.
 | ECHO BEAT | A rhythm game, from Rainbow Wave. The friend plays a rhythm on G (its key lit, the band says LISTEN) and writes it on the staff as it plays: quarters, eighths (two together beamed, one alone flagged) and dotted quarters, the note sounding in orange. Then YOUR TURN: the child taps it back on any key, at any speed. What counts is the spacing of the taps against each other, each within about a third, and each one tapped turns green on the staff. Two right in a row and harder rhythms join in, three wrong and an easier one. PLAY hears it again. The card shows for 3 seconds first, then makes way for the staff. |
 | HIGH OR LOW | An ear game, from Rainbow Wave. Two notes play, then OCT+ and OCT- blink: OCT+ if the second was higher, OCT- if lower. An octave apart at first, closer as three in a row come right, down to a half step; two wrong and a step easier. No key lights while the notes play, so the keys never give the answer away, until a miss: then the same two play again with their keys lit. PLAY hears them again. OCT+ and OCT- don't change the friend's size here. |
 
-Each setting has a picture, for children who do not read yet: a flask (SOUND LAB), a smiling face, three singing friends, a harp, an accordion, a
+Each setting has a picture, for children who do not read yet: a drum with its steps (MY BEAT), a flask (SOUND LAB), a smiling face, three singing friends, a harp, an accordion, a
 speech bubble with a note and a question mark, piano keys with one lit, and two bubbles trading notes. It shows beside the setting's name when ALGORITHM turns,
 and stays at the left of the band while any setting but 1 FRIEND is on.
 
@@ -95,6 +96,35 @@ friends' own sounds. OCT- and OCT+ still make the friend big and small; the staf
 How it works: `firmware/src/kid_lab.c` is the sound and `kid_lab_ui.c` the picture. BRIGHT turns each engine's own brightness
 (`KL_TONE`), and a small tone control on the friend's track (`fx.c` `tone_track`) does the rest, so a plain sine answers it as
 well. SHAPE moves the envelope; FM6 has envelopes of its own, which `fm6_shape` scales. It takes about 300 bytes of memory.
+
+## MY BEAT
+
+ALGORITHM two steps left of 1 FRIEND: a drum grid, for a beat of the child's own. Four drums with faces (a kick, a snare, a
+hi-hat and a clap), each with a row of 16 steps. The numbers over them count the beats, 1 2 3 4. A drum opens its mouth when it
+plays. It starts with a kick on every beat, so PLAY has something to play.
+
+| Control | What happens |
+| --- | --- |
+| White keys | The 16 steps, left to right. A key puts the chosen drum on its step, or takes it off. The lit keys are its steps, and the light runs along them while it plays. |
+| First four black keys | Choose a drum, and hear it. OCT- and OCT+ do too. The other black keys do nothing, and stay dark. |
+| PLAY, SELECT | Start and stop; slower and faster. |
+| PRESETS | The kit, from the drum friends: SCISSORS, BEAT BOT, TOY DRUM, BONGO (its fourth drum is a conga), MONKEY and TRAIN (a cymbal), BOOMBOX. |
+| KNOB 1 | Big, low drums, or small, high ones. |
+| KNOB 2 | Day to night, as everywhere. |
+| KNOB 3 | Echo. |
+| KNOB 4 | Swing. |
+| Top row | The effects, on the drums. |
+| HOME | Wipes the chosen drum's steps. HOME again brings them back, until another step is changed. |
+| REC held 2 s | A new, empty beat. |
+
+The beat stays on in every other setting and with every friend, so the child can play over it, until SEQ picks another. It has no
+bass line. SEQ and WRITE have it after BREAK (when there is something in it). It is kept over power-off, in 13 bytes of the
+settings that no engine uses (`favorites.factory[10][24..31]` and `[11][24..28]`), written 4 seconds after the last change while
+stopped, and on leaving MY BEAT. Switched off while the beat plays, the last changes are lost.
+
+How it works: `firmware/src/kid_grid.c` is the sound and `kid_grid_ui.c` the picture. It is one more of `KID_BEATS`, with its
+steps written into track 4 as the other beats' are. It takes 80 bytes of memory. Its words are in English in the translated
+builds, except the drums' names.
 
 ## Stars and secrets
 

@@ -2354,8 +2354,18 @@ def icon_lab():                                                  # a flask, its 
     return p.done()
 
 
+def icon_grid():                                                 # MY BEAT: a drum with a face, and its steps
+    p = Pic()
+    p.ell(24, 17, 14, 13, "orange")
+    p.eye(19, 14, 3); p.eye(29, 14, 3)
+    p.smile(24, 20, 5)
+    for i, c in enumerate(["orange", "white", "white", "orange"]):
+        p.ell(7 + i * 11, 40, 4, 4, c)
+    return p.done()
+
+
 ICONS = [icon_one, icon_choir, icon_strum, icon_accordion, icon_guess, icon_follow, icon_chords, icon_copy, icon_echo,
-         icon_hilo, icon_lab]
+         icon_hilo, icon_lab, icon_grid]
 
 
 # order = the firmware's (kid.c KID_SOUND)
