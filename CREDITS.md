@@ -47,6 +47,7 @@ Thank you to the people who suggested these on r/MVaveFM1:
 | mentoc3000 (GitHub) | The Rainbow mode name on the installer and the FM-1, and a site that keeps working when a firmware build fails | The installer's and FM-1's name; the site's fallback |
 | TrancTranc (GitHub) | Sound design for a kid: shape the sound with the knobs and see the friend change with it | **SOUND LAB** (ALGORITHM): BRIGHT, SHAPE, SPARKLE and WOBBLE, and HOME to compare |
 | TrancTranc (GitHub) | A drum grid for a kid to program | **MY BEAT** (ALGORITHM): four drums, 16 steps, seven kits |
+| TrancTranc (GitHub) | A friend designed by the kid, with a sound of the kid's own | **MY FRIEND** (ALGORITHM): 12 bodies, 12 faces, 12 colors, hats, a name, and a sound from the SOUND LAB |
 | rondlite (GitHub) | Better Dutch: names without double meanings, lines finished and grammatical | **Rainbow mode in Dutch**, revised |
 
 The characters are original drawings in the spirit of the suggestions, not copies. They are credited on the website and on the

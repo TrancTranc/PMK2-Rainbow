@@ -544,6 +544,13 @@ EXPORT uint32_t web_kid_lab(void)       /* (kid_test.mjs: the SOUND LAB: BRIGHT 
     return (uint32_t)(kl.bright + 4) | (uint32_t)(kl.shape + 4) << 4 | (uint32_t)kid.echo << 8 | (uint32_t)kid.wiggle << 12 |
            (uint32_t)(kid.mode == KM_LAB) << 16 | (uint32_t)(kl.before != 0u) << 17 | (uint32_t)(uint16_t)klf.rx << 20;
 }
+EXPORT uint32_t web_kid_make(void)                                             /* (kid_test.mjs: MY FRIEND: a bit a kept friend, the one being */
+{                                                                              /*  changed + 1, not kept yet, its name's page, in it) */
+    return mk.used | (uint32_t)mk.slot << 8 | (uint32_t)mk.changed << 16 | (uint32_t)mk.naming << 17 | (uint32_t)(kid.mode == KM_MAKE) << 18;
+}
+EXPORT uint32_t web_kid_make_byte(uint32_t slot, uint32_t i) { return i < MK_BYTES ? *mk_byte(slot, i) : 0u; }   /* (.. a friend's numbers, 6 the one being made) */
+EXPORT int32_t web_kid_trk_param(uint32_t t, uint32_t i) { return t < NTRK && i < P_COUNT ? trk[t].p[i] : 0; }
+EXPORT int32_t web_kid_trk_tone(uint32_t t) { return t < NTRK ? fx_tone[t] : 0; }   /* (.. BRIGHT on a track) */
 EXPORT uint32_t web_kid_grid(uint32_t r) { return kg.hit[r % KG_ROWS]; }   /* (kid_test.mjs: MY BEAT: a drum's steps, */
 EXPORT uint32_t web_kid_grid_set(void)                                         /* .. its drum, TUNE + 4, ECHO, SWING, tempo, in it */
 {
@@ -559,7 +566,7 @@ EXPORT uint32_t web_kid_nf(void) { return kid_nf(); }                           
 EXPORT uint32_t web_kid_pack_at(uint32_t k) { return SMP_USER_BASE + k * SMP_USER_SIZE; }   /* (.. where slot k is in web_nor) */
 EXPORT void web_kid_pack_scan(void) { kid_pack_scan(); }                         /* (.. after a pack is copied in) */
 EXPORT uint32_t web_kid_name(uint32_t i) { const char *n = kid_name(kid_art(kid.fr)); return (uint8_t)n[i]; }   /* (.. the friend's name) */
-EXPORT void web_kid_friend_set(uint32_t f) { if (f < kid_nf()) kid_friend(f); }   /* (tools/video: straight to a friend) */
+EXPORT void web_kid_friend_set(uint32_t f) { if (f < kid_nf() || KID_MADE(f)) kid_friend(f); }   /* (tools/video: straight to a friend) */
 EXPORT uint32_t web_kb_chord(uint32_t k, uint32_t i)    /* (kid_test.mjs: the notes key k started, 0 none) */
 { return k < 27u && i < kb_chn[k] ? kb_chord[k][i] : 0u; }
 EXPORT uint32_t web_voices(uint32_t t)                  /* (kid_test.mjs: a track's sounding voices) */

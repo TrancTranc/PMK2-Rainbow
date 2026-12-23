@@ -16,6 +16,17 @@ sure the number comes next, the name starts with the right letter and is one of 
 look-alike), and the date is in order. The workflow then puts the number and the friend on the toy (hold HOME), the
 website, the installer and the browser version, and makes a GitHub release with the FM-1 packages.
 
+## 22 · Vacuum · December 23, 2026
+
+- MY FRIEND: turn ALGORITHM three steps left of 1 FRIEND and make a friend of your own. PRESETS picks the body and SELECT
+  the face, and the knobs pick a color, a hat, a sky and a sound. There are 12 bodies, 12 faces and 12 colors.
+- KNOB 4 has the sounds you made in the SOUND LAB first, then 16 friends' sounds. HOME makes a surprise, and HOME again
+  brings yours back.
+- SAVE asks for a name, with a letter on every key. SAVE again and your friend is on PRESETS, one step left of Ducky.
+  There's room for six, and they're still there tomorrow.
+- The SOUND LAB remembers your own friends' settings after the FM-1 is switched off, and WRITE's songs use them. An idea
+  from TrancTranc on GitHub.
+
 ## 21 · Unicorn · December 23, 2026
 
 - MY BEAT: turn ALGORITHM two steps left of 1 FRIEND for a beat of your own. Four drums with faces, 16 steps each. The

@@ -363,17 +363,16 @@ static int32_t fr_l[CTL], fr_r[CTL];
 static int32_t fr_c, fr_d, fr_v;                         /* the friend's sends, as mix_part's c, d, r */
 static uint8_t fr_on, fr_got;                            /* this block: the friend's tracks into fr_l / fr_r; its sends seen */
 
-/* Rainbow mode's Sound Lab (kid.c sets fx_tone, -4 .. 4): BRIGHT on the friend's tracks (fx_tone_trk, a bit a track: 1,
- * and 3 for ACCORDION's chords), over what its engine's own brightness does, so every friend answers the knob. Dark: two
+/* Rainbow mode's Sound Lab (kid.c sets fx_tone, -4 .. 4): BRIGHT on the friend's tracks (its own, ACCORDION's
+ * chords', and in WRITE a band friend's the child made), over what its engine's own brightness does, so every friend answers the knob. Dark: two
  * one-pole low-passes, ~3 kHz down to ~900 Hz. Bright: what is above ~1 kHz louder, and a little of the rectified
  * signal's overtones, which a plain sine has none of its own to make louder. 0: not run */
-static volatile int8_t fx_tone;
-static volatile uint8_t fx_tone_trk;
-static struct { int32_t a, b, dc; } fx_tone_st[2];
+static volatile int8_t fx_tone[NTRK];             /* a track each; the last one's (the drums) stays 0 */
+static struct { int32_t a, b, dc; } fx_tone_st[NTRK - 1];
 static __attribute__((noinline)) void tone_track(uint32_t tr, int32_t *b, uint32_t n)
 {
     static const int16_t DARK_K[4] = {11400, 7600, 5300, 3950};   /* Q15: 3.0, 1.85, 1.2, 0.9 kHz */
-    int32_t v = fx_tone, i, a = fx_tone_st[tr].a, l = fx_tone_st[tr].b, dc = fx_tone_st[tr].dc;
+    int32_t v = fx_tone[tr], i, a = fx_tone_st[tr].a, l = fx_tone_st[tr].b, dc = fx_tone_st[tr].dc;
     if (v < 0) {
         int32_t k = DARK_K[-v - 1], up = 8 - v;                    /* (a little louder: 9/8 .. 12/8) */
         for (i = 0; i < (int32_t)n; i++) {
@@ -420,8 +419,8 @@ static void mix_part(track_t *t, uint32_t n)
         int32_t xmax = c > d ? c : d;
         xmax = 0x7FFFFFFF / ((xmax > r ? xmax : r) | 1);   /* sends: loud chords at a high LEVEL */
         track_dist(t, b, n);
-        if (fx_tone && ((fx_tone_trk >> (t - trk)) & 1u))
-            tone_track((uint32_t)(t - trk) >> 1 & 1u, b, n);   /* (Rainbow mode's Sound Lab: BRIGHT) */
+        if (fx_tone[t - trk])
+            tone_track((uint32_t)(t - trk), b, n);   /* (Rainbow mode's Sound Lab: BRIGHT) */
         slicer_track(t, b, n);                          /* slicer.c: before the level, pan and sends */
         if ((pf.mute >> (t - trk)) & 1u)
             perf_mute((uint32_t)(t - trk), b, n);       /* perform.c: a black key in the FX layer */

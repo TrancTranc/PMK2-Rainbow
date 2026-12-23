@@ -40,6 +40,8 @@ C = dict(
     sausage=(206, 92, 70), dsausage=(156, 56, 48),
     # sparkle colours, for the same glint (mb_b: the Queen Butterfly's sparkles)
     mb_a=(196, 214, 255), mb_b=(240, 236, 255), mb_c=(150, 168, 222),
+    # MY FRIEND's body, before it has a color (MK_COLORS)
+    mk_main=(1, 2, 3), mk_shade=(2, 3, 4), mk_light=(3, 4, 5), mk_extra=(4, 5, 6),
 )
 GLOW = {"FIREFLY": ("yellow", "gold"), "NIGHT LIGHT": ("mint", "dmint")}   # (kid.c: these glow brighter and back, slowly)
 SHIMMER = ("pk_teal", "pk_green", "pk_gold", "mb_a", "mb_b", "mb_c")   # (kid.c: a band of light runs across these: the
@@ -235,7 +237,7 @@ def goo(main, dark, light):
         p.ell(13, 16, 1, 1, "white")
         p.eye(18, 24, 4); p.eye(30, 24, 4)
         p.smile(24, 31, 4)                                       # a grin (it opens to sing: kid.c)
-        p.cheek(11, 30); p.cheek(37, 30)
+        p.cheek(12, 30); p.cheek(36, 30)
         return p.done()
     return f
 
@@ -1052,7 +1054,7 @@ def bear():                                                      # bass: a big, 
     p.line([(24, 32), (24, 35)], "black", 1)
     p.smile(24, 36, 3)
     p.eye(15, 22, 3); p.eye(33, 22, 3)
-    p.cheek(11, 30); p.cheek(37, 30)
+    p.cheek(12, 30); p.cheek(36, 30)
     return p.done()
 
 
@@ -1270,7 +1272,7 @@ def fuzzy():                                                     # a one-eyed fu
     p.ell(24, 19, 9, 9, "white"); p.ell(24, 21, 5, 6, "black"); p.rect(21, 17, 23, 19, "white")   # the one big eye
     p.pie(24, 31, 9, 0, 180, "black")                            # a toothy grin
     p.rect(19, 31, 21, 33, "white"); p.rect(27, 31, 29, 33, "white")
-    p.cheek(11, 30); p.cheek(37, 30)
+    p.cheek(12, 30); p.cheek(36, 30)
     return p.done()
 
 
@@ -2364,8 +2366,20 @@ def icon_grid():                                                 # MY BEAT: a dr
     return p.done()
 
 
+def icon_make():                                                 # MY FRIEND: a friend half colored in, and the brush
+    p = Pic()
+    p.ball(20, 30, 15, 15, "mint", "dmint")
+    p.pie(20, 30, 15, -90, 90, "white")
+    p.ell(20, 30, 1, 14, "dwhite")
+    p.eye(14, 27, 3); p.eye(26, 27, 3)
+    p.smile(20, 35, 3)
+    p.line([(33, 17), (43, 5)], "gold", 4)
+    p.poly([(29, 24), (30, 17), (35, 20)], "hpink")
+    return p.done()
+
+
 ICONS = [icon_one, icon_choir, icon_strum, icon_accordion, icon_guess, icon_follow, icon_chords, icon_copy, icon_echo,
-         icon_hilo, icon_lab, icon_grid]
+         icon_hilo, icon_lab, icon_grid, icon_make]
 
 
 # order = the firmware's (kid.c KID_SOUND)
@@ -2478,7 +2492,7 @@ FRIENDS = [
 SECRET_FRIEND = "GOLD DUCKY"
 
 # WRITE's save IDs (kid.c kw_pack, kw_unpack): each friend keeps its number in saved songs when the list's order
-# changes. A new friend takes the next unused number (126 at most); a removed friend's number is never used again. They
+# changes. A new friend takes the next unused number (120 at most: 121 to 126 are MY FRIEND's, kid_make.c); a removed friend's number is never used again. They
 # start as the order was in release 12, when songs saved the friend's place in the list (mentoc3000's idea, PR 43).
 SAVE_ID = {
     "DUCKY": 1, "PINK DUCKY": 2, "COOL DUCKY": 3, "AXOLOTL": 4, "UNICORN": 5, "GIRAFFE": 6,
@@ -2804,7 +2818,9 @@ HAT_AT = {"BEE": (12, 19, 16),           # its face, not its wings
           "SNAIL": (9, 9, 18),           # across both eyes (they are its head)
           "STEGOSAURUS": (7, 26, 15),    # the small head at the front, not the plates
           "TRAIN": (35, 11, 18),         # on the cab, where the driver is
-          "WHALE": (13, 21, 17)}         # its head, not its spout
+          "WHALE": (13, 21, 17),         # its head, not its spout
+          "MY BUNNY": (24, 19, 20),      # MY FRIEND's bodies: between the ears,
+          "MY CHICK": (24, 18, 19)}      # .. over the tuft
 
 
 def hat_anchor(name, im):
@@ -2841,6 +2857,390 @@ def hat_anchor(name, im):
     y = top + max(2, hh // 5)             # the brim a few rows into the head
     y = max(y, hh - HAT_UP)               # (never higher than the headroom)
     return cx, y, w
+
+
+# ------------------------------------------------------------- MY FRIEND
+# The parts a child makes a friend from (kid.c MY FRIEND, kid_make.c): a body, a face over it, a color, and one of the hats
+# above. Bodies are drawn in stand-in colors (mk_*) that MK_COLORS fills in; every part uses the same palette slots, so any
+# face goes on any body: 1 the outline, 2 the body, 3 its dark side, 4 its belly, 5 white, 6 black, 7 cheeks, 8 a beak or
+# horns, 9 a tongue, 10 .. 15 the hat's own colors. A body leaves room for a hat over its head (ears and horns may use it).
+MK_SLOT = {OUT: 1, C["mk_main"]: 2, C["mk_shade"]: 3, C["mk_light"]: 4, C["white"]: 5, C["black"]: 6, C["pink"]: 7,
+           C["mk_extra"]: 8, C["tongue"]: 9}
+MK_FACE_W, MK_FACE_H = 30, 22
+
+
+def mk_blob():
+    p = Pic()
+    p.ball(24, 31, 18, 15, "mk_main", "mk_shade")
+    p.ell(24, 40, 10, 4, "mk_light")
+    p.eyes.append((24, 28, 0, 0))                                # (where the face goes: main takes it out again)
+    return p
+
+
+def mk_cat():
+    p = Pic()
+    p.line([(38, 42), (45, 36), (43, 28)], "mk_shade", 4)        # tail
+    for s in (-1, 1):
+        p.poly([(24 + s * 15, 24), (24 + s * 14, 8), (24 + s * 4, 17)], "mk_main")
+        p.poly([(24 + s * 12, 20), (24 + s * 12, 12), (24 + s * 7, 17)], "pink")
+    p.ball(24, 40, 12, 7, "mk_main", "mk_shade")
+    p.ball(24, 27, 16, 12, "mk_main", "mk_shade")
+    p.ell(24, 43, 6, 3, "mk_light")
+    p.eyes.append((24, 27, 0, 0))
+    return p
+
+
+def mk_bunny():
+    p = Pic()
+    for s in (-1, 1):
+        p.ell(24 + s * 9, 14, 4, 11, "mk_main")
+        p.ell(24 + s * 9, 15, 2, 8, "pink")
+    p.ball(24, 40, 12, 7, "mk_main", "mk_shade")
+    p.ball(24, 28, 15, 11, "mk_main", "mk_shade")
+    p.ell(24, 43, 6, 3, "mk_light")
+    p.ell(15, 46, 5, 2, "mk_main"); p.ell(33, 46, 5, 2, "mk_main")
+    p.eyes.append((24, 28, 0, 0))
+    return p
+
+
+def mk_bear():
+    p = Pic()
+    for s in (-1, 1):
+        p.ell(24 + s * 13, 16, 5, 5, "mk_main")
+        p.ell(24 + s * 13, 16, 2, 2, "mk_light")
+        p.ell(24 + s * 14, 39, 4, 5, "mk_shade")                 # arms
+    p.ball(24, 40, 13, 7, "mk_main", "mk_shade")
+    p.ball(24, 26, 16, 12, "mk_main", "mk_shade")
+    p.ell(24, 42, 7, 4, "mk_light")
+    p.eyes.append((24, 26, 0, 0))
+    return p
+
+
+def mk_chick():
+    p = Pic()
+    p.poly([(4, 30), (12, 26), (12, 40)], "mk_shade"); p.poly([(44, 30), (36, 26), (36, 40)], "mk_shade")   # wings
+    p.ball(24, 30, 15, 14, "mk_main", "mk_shade")
+    p.ell(24, 39, 9, 4, "mk_light")
+    p.poly([(21, 17), (20, 10), (24, 14), (27, 9), (28, 17)], "mk_main")
+    for s in (-1, 1):
+        p.rect(24 + s * 6 - 1, 44, 24 + s * 6, 46, "mk_extra")
+        p.rect(24 + s * 6 - 3, 46, 24 + s * 6 + 2, 47, "mk_extra")
+    p.eyes.append((24, 28, 0, 0))
+    return p
+
+
+def mk_alien():
+    p = Pic()
+    for s in (-1, 1):
+        p.line([(24 + s * 6, 16), (24 + s * 11, 7)], "mk_shade", 2)
+        p.ell(24 + s * 11, 6, 3, 3, "mk_extra")
+    p.ball(24, 40, 9, 7, "mk_shade", "mk_shade")
+    p.ell(24, 41, 5, 4, "mk_light")
+    p.ball(24, 25, 18, 12, "mk_main", "mk_shade")
+    p.eyes.append((24, 25, 0, 0))
+    return p
+
+
+def mk_monster():
+    p = Pic()
+    for s in (-1, 1):
+        p.poly([(24 + s * 14, 20), (24 + s * 18, 8), (24 + s * 7, 15)], "mk_extra")
+    p.ball(24, 30, 16, 15, "mk_main", "mk_shade")
+    for i in range(7):                                           # fur, all round
+        p.poly([(6 + i * 5, 42), (9 + i * 5, 47), (12 + i * 5, 42)], "mk_shade" if i % 2 else "mk_main")
+    for y in (22, 29, 36):
+        p.poly([(9, y), (4, y + 5), (10, y + 6)], "mk_main"); p.poly([(39, y), (44, y + 5), (38, y + 6)], "mk_shade")
+    p.eyes.append((24, 28, 0, 0))
+    return p
+
+
+def mk_ghost():
+    p = Pic()
+    p.ell(24, 26, 15, 13, "mk_shade")
+    p.rect(9, 26, 39, 42, "mk_shade")
+    p.ell(23, 26, 14, 12, "mk_main")
+    p.rect(9, 26, 36, 41, "mk_main")
+    for i in range(3):
+        p.ell(14 + i * 10, 42, 5, 4, "mk_main" if i < 2 else "mk_shade")
+    p.ell(7, 34, 3, 3, "mk_main"); p.ell(41, 34, 3, 3, "mk_shade")
+    p.eyes.append((24, 27, 0, 0))
+    return p
+
+
+def mk_dino():
+    p = Pic()
+    p.poly([(36, 40), (46, 34), (45, 45), (34, 46)], "mk_shade")  # tail
+    for x, y in ((37, 17), (41, 24), (41, 32)):                  # spikes down its back
+        p.poly([(x - 3, y - 4), (x + 5, y), (x - 2, y + 4)], "mk_extra")
+    p.ball(23, 39, 13, 8, "mk_main", "mk_shade")
+    p.ball(22, 26, 17, 12, "mk_main", "mk_shade")
+    p.ell(21, 42, 7, 4, "mk_light")
+    p.rect(12, 45, 18, 47, "mk_shade"); p.rect(27, 45, 33, 47, "mk_shade")
+    p.eyes.append((21, 26, 0, 0))
+    return p
+
+
+def mk_robot():
+    p = Pic()
+    p.rect(23, 9, 24, 14, "mk_shade"); p.ell(24, 8, 3, 3, "mk_extra")
+    p.rect(5, 22, 9, 30, "mk_extra"); p.rect(39, 22, 43, 30, "mk_extra")   # its ears
+    p.rect(9, 14, 39, 37, "mk_shade"); p.rect(9, 14, 37, 35, "mk_main")
+    p.rect(14, 38, 34, 45, "mk_shade"); p.rect(17, 40, 31, 43, "mk_light")
+    p.rect(14, 46, 20, 47, "mk_main"); p.rect(28, 46, 34, 47, "mk_main")
+    p.eyes.append((24, 25, 0, 0))
+    return p
+
+
+def mk_star():
+    p = Pic()
+    for dx, c in ((1, "mk_shade"), (0, "mk_main")):
+        p.poly([(24 + dx + round(r * math.sin(math.radians(36 * i))), 28 + dx - round(r * math.cos(math.radians(36 * i))))
+                for i, r in ((k, 22 if k % 2 == 0 else 14) for k in range(10))], c)
+    p.eyes.append((24, 28, 0, 0))
+    return p
+
+
+def mk_octopus():
+    p = Pic()
+    for i, x in enumerate((7, 16, 25, 34)):                      # legs, curling out
+        p.ell(x + 3, 41, 4, 5, "mk_shade" if i % 2 else "mk_main")
+        p.ell(x + 3, 45, 2, 1, "mk_light")
+    p.ball(24, 27, 17, 13, "mk_main", "mk_shade")
+    for x, y in ((11, 20), (36, 19), (38, 32)):
+        p.ell(x, y, 1, 1, "mk_light")
+    p.eyes.append((24, 27, 0, 0))
+    return p
+
+
+MK_BODIES = [("BLOB", mk_blob), ("CAT", mk_cat), ("BUNNY", mk_bunny), ("BEAR", mk_bear), ("CHICK", mk_chick), ("ALIEN", mk_alien),
+             ("MONSTER", mk_monster), ("GHOST", mk_ghost), ("DINO", mk_dino), ("ROBOT", mk_robot), ("STAR", mk_star),
+             ("OCTOPUS", mk_octopus)]   # (saved by number: a new one goes at the end, 16 at most)
+
+
+# the faces, round (24, 24)
+def mf_happy(p):
+    p.eye(17, 22); p.eye(31, 22); p.cheek(12, 28); p.cheek(36, 28); p.smile(24, 28, 4)
+
+
+def mf_dots(p):
+    p.dot_eye(17, 22); p.dot_eye(31, 22); p.cheek(12, 27); p.cheek(36, 27); p.smile(24, 26, 3)
+
+
+def mf_one(p):
+    p.eye(24, 20, 6); p.smile(24, 29, 4)
+
+
+def mf_three(p):
+    p.eye(14, 23, 3); p.eye(24, 19, 3); p.eye(34, 23, 3); p.smile(24, 28, 4)
+
+
+def mf_sleepy(p):
+    p.eye(17, 22); p.eye(31, 22)
+    for x in (17, 31):
+        p.rect(x - 4, 17, x + 4, 21, "mk_shade"); p.rect(x - 4, 22, x + 4, 22, "black")
+        p.rect(x - 4, 17, x - 4, 18, None); p.rect(x + 4, 17, x + 4, 18, None)
+    p.smile(24, 29, 2)
+
+
+def mf_cute(p):
+    for x in (15, 33):
+        p.eyes.append((x, 23, 4, 5))
+        p.ell(x, 23, 4, 5, "black"); p.ell(x - 1, 20, 1, 1, "white"); p.px(x + 2, 25, "white")
+    p.cheek(12, 30); p.cheek(36, 30); p.smile(24, 27, 2)
+
+
+def mf_glasses(p):
+    for x in (16, 32):
+        p.ell(x, 22, 6, 6, "black"); p.ell(x, 22, 5, 5, "white")
+        p.dot_eye(x, 22)
+    p.rect(22, 21, 26, 22, "black")
+    p.smile(24, 30, 3)
+
+
+def mf_teeth(p):
+    p.eye(17, 19, 3); p.eye(31, 19, 3)
+    p.ell(24, 28, 9, 4, "black"); p.rect(15, 23, 33, 26, None)
+    p.rect(16, 27, 32, 28, "white")
+    for x in (19, 23, 27):
+        p.rect(x + 1, 27, x + 1, 28, "black")
+    p.rect(21, 31, 27, 31, "tongue")
+    p.mouths.append((24, 29, 5))
+
+
+def mf_beak(p):
+    p.eye(16, 21, 3); p.eye(32, 21, 3)
+    p.poly([(18, 25), (30, 25), (24, 32)], "mk_extra"); p.line([(19, 26), (29, 26)], "black", 1)
+    p.mouths.append((24, 27, 3))
+
+
+def mf_whiskers(p):
+    p.dot_eye(16, 21); p.dot_eye(32, 21)
+    p.ell(24, 25, 2, 1, "pink")
+    p.line([(20, 28), (22, 29), (24, 27), (26, 29), (28, 28)], "black", 1)
+    for s in (-1, 1):
+        p.line([(24 + s * 8, 26), (24 + s * 13, 25)], "black", 1); p.line([(24 + s * 8, 28), (24 + s * 13, 30)], "black", 1)
+    p.mouths.append((24, 29, 3))
+
+
+def mf_brave(p):
+    p.eye(17, 23); p.eye(31, 23)
+    p.line([(11, 15), (21, 19)], "black", 2); p.line([(37, 15), (27, 19)], "black", 2)
+    p.smile(24, 29, 4)
+
+
+def mf_tongue(p):
+    p.eye(17, 21); p.dot_eye(31, 22)
+    p.line([(17, 28), (19, 29), (29, 29), (31, 28)], "black", 1)
+    p.ell(27, 31, 2, 2, "tongue"); p.rect(25, 29, 29, 29, "black")
+    p.mouths.append((22, 28, 4))
+
+
+MK_FACES = [("HAPPY", mf_happy), ("DOTS", mf_dots), ("ONE EYE", mf_one), ("THREE EYES", mf_three), ("SLEEPY", mf_sleepy),
+            ("CUTE", mf_cute), ("GLASSES", mf_glasses), ("TEETH", mf_teeth), ("BEAK", mf_beak), ("WHISKERS", mf_whiskers),
+            ("BRAVE", mf_brave), ("SILLY", mf_tongue)]   # (saved by number too, 16 at most)
+
+# the body, its dark side, its belly, and a beak's or horns' color that shows up on it
+MK_COLORS = [("GREEN", (110, 220, 150), (62, 170, 112), (206, 250, 206), (255, 178, 30)),
+             ("PINK", (255, 138, 196), (222, 92, 162), (255, 214, 232), (255, 200, 60)),
+             ("RED", (240, 72, 80), (184, 34, 56), (255, 176, 164), (255, 200, 60)),
+             ("ORANGE", (255, 146, 50), (218, 98, 26), (255, 214, 150), (255, 226, 90)),
+             ("YELLOW", (255, 216, 46), (232, 164, 24), (255, 244, 180), (255, 120, 40)),
+             ("LIME", (176, 232, 70), (112, 180, 40), (228, 252, 180), (255, 150, 40)),
+             ("TEAL", (36, 200, 194), (22, 146, 150), (180, 246, 236), (255, 178, 30)),
+             ("SKY", (130, 200, 255), (84, 150, 230), (222, 242, 255), (255, 178, 30)),
+             ("BLUE", (72, 128, 244), (36, 78, 184), (170, 206, 255), (255, 200, 60)),
+             ("PURPLE", (160, 104, 232), (112, 62, 186), (220, 196, 255), (255, 178, 30)),
+             ("BROWN", (166, 106, 60), (112, 68, 40), (236, 200, 150), (255, 200, 60)),
+             ("WHITE", (246, 246, 255), (200, 206, 234), (255, 236, 244), (255, 178, 30))]   # (saved by number, 16 at most)
+
+
+def mk_hat_at(name, im):                 # as hat_anchor, no taller than the room over the head: MY FRIEND's hat is part of
+    cx, y, w = hat_anchor("MY " + name, im)                      # its picture, so it shows wherever the friend does
+    return cx, y, min(w, y * HAT_W // HAT_H)
+
+
+def mk_parts(enc):
+    """-> (the bodies' pictures as indexes, for pack(); the header's lines after them)"""
+    lines, bodies, spots, anchors = [], [], [], []
+    for table in (MK_BODIES, MK_FACES, MK_COLORS):
+        if len(table) > 16:
+            raise SystemExit("MY FRIEND: 16 bodies, faces and colors at most (kid_make.c saves each in 4 bits)")
+    def slot(c, what):
+        if c not in MK_SLOT:
+            raise SystemExit(f"MY FRIEND's {what}: a color {c} with no palette slot (MK_SLOT)")
+        return MK_SLOT[c]
+    for name, f in MK_BODIES:
+        try:
+            p = f().done()
+        except SystemExit as e:
+            raise SystemExit(f"MY FRIEND's {name}: {e}")
+        spots.append(p.eyes[0][:2])
+        anchors.append(mk_hat_at(name, p.im))
+        bodies.append([slot(q[:3], name) if q[3] else 0 for q in (p.im.getpixel((x, y)) for y in range(N) for x in range(N))])
+    hw, hh = MK_FACE_W // 2, MK_FACE_H // 2
+    faces, feat = [], []
+    for name, f in MK_FACES:
+        p = Pic()
+        f(p)
+        box = p.im.getbbox()
+        x0, y0 = 24 - hw + OFF, 24 - hh + OFF
+        if box[0] < x0 or box[1] < y0 or box[2] > x0 + MK_FACE_W or box[3] > y0 + MK_FACE_H:
+            raise SystemExit(f"MY FRIEND's face {name}: larger than {MK_FACE_W} x {MK_FACE_H}")
+        idx = [slot(q[:3], name) if q[3] else 0 for q in (p.im.getpixel((x0 + x, y0 + y)) for y in range(MK_FACE_H) for x in range(MK_FACE_W))]
+        faces.append(bytes(idx[i] << 4 | idx[i + 1] for i in range(0, len(idx), 2)))
+        feat.append((p.eyes, p.mouths))
+    lines.append(f"#define KID_MK_BODIES {len(MK_BODIES)}")
+    lines.append(f"#define KID_MK_FACES {len(MK_FACES)}")
+    lines.append(f"#define KID_MK_COLORS {len(MK_COLORS)}")
+    lines.append(f"#define KID_MK_FACE_W {MK_FACE_W}")
+    lines.append(f"#define KID_MK_FACE_H {MK_FACE_H}")
+    lines.append("#define KID_MK_ART (KID_ICON_ART + KID_ICON_N)   /* MY FRIEND's body i is kid_row's picture KID_MK_ART + i */")
+    for what, table in (("BODY", MK_BODIES), ("FACE", MK_FACES), ("COLOR", MK_COLORS)):
+        lines.append(f"static const char *const KID_MK_{what}_NAME[{len(table)}] = {{" + ", ".join(f'"{enc(t[0])}"' for t in table) + "};")
+    lines.append("/* where a body's face goes (its middle), and its hat (as KID_HAT_AT) */")
+    lines.append("static const uint8_t KID_MK_FACE_AT[KID_MK_BODIES][2] = {" + ", ".join("{%d, %d}" % s for s in spots) + "};")
+    lines.append("static const uint8_t KID_MK_HAT_AT[KID_MK_BODIES][3] = {" + ", ".join("{%d, %d, %d}" % a for a in anchors) + "};")
+    lines.append(f"static const uint8_t KID_MK_FACE[KID_MK_FACES][{MK_FACE_W * MK_FACE_H // 2}] = {{")
+    lines += ["    {" + ",".join(map(str, d)) + "}," for d in faces]
+    lines.append("};")
+    lines.append("/* each face's eyes and mouth on each body, as KID_EYES and KID_MOUTH */")
+    lines.append("static const uint32_t KID_MK_EYES[KID_MK_BODIES][KID_MK_FACES][4] = {")
+    for sx, sy in spots:
+        row = []
+        for eyes, _ in feat:
+            e = [x + sx - 24 | (y + sy - 24) << 6 | min(rx, 7) << 12 | min(ry, 7) << 15 | 2 << 18 for x, y, rx, ry in eyes[:4]]
+            row.append("{" + ", ".join(map(str, (e + [0] * 4)[:4])) + "}")
+        lines.append("    {" + ", ".join(row) + "},")
+    lines.append("};")
+    lines.append("static const uint16_t KID_MK_MOUTH[KID_MK_BODIES][KID_MK_FACES] = {")
+    for sx, sy in spots:
+        lines.append("    {" + ", ".join(str(m[-1][0] + sx - 24 | (m[-1][1] + sy - 24) << 6 | m[-1][2] << 12) for _, m in feat) + "},")
+    lines.append("};")
+    # the hats' colors: the shared slots where they have them, 10 .. 15 for their own
+    slots, own = [], []
+    for name, f in HATS:
+        him, cols, mine = hat_sprite(f), [], []
+        for y in range(HAT_H):
+            for x in range(HAT_W):
+                q = him.getpixel((x, y))
+                if q[3] and q[:3] not in cols:
+                    cols.append(q[:3])                           # (in KID_HAT_PIX's order: main's)
+        fixed = {OUT: 1, C["white"]: 5, C["black"]: 6, C["pink"]: 7}
+        m = [0]
+        for c in cols:
+            if c not in fixed and c not in mine:
+                mine.append(c)
+            m.append(fixed.get(c) or 10 + mine.index(c))
+        if len(mine) > 6:
+            raise SystemExit(f"the hat {name}: {len(mine)} colors of its own, 6 at most (MY FRIEND)")
+        slots.append((m + [0] * 16)[:16])
+        own.append([rgb565(c) for c in mine] + [0] * (6 - len(mine)))
+    lines.append("/* a hat's colors (KID_HAT_PIX) as MY FRIEND's palette slots; and the palettes: hat (0 none) by color */")
+    lines.append("static const uint8_t KID_MK_HAT_SLOT[KID_HAT_N][16] = {" + ", ".join("{" + ", ".join(map(str, s)) + "}" for s in slots) + "};")
+    lines.append("static const uint16_t KID_MK_PAL[KID_HAT_N + 1][KID_MK_COLORS][16] = {")
+    for h in [[0] * 6] + own:
+        lines.append("    {")
+        for _, a, b, c, d in MK_COLORS:
+            pal = [0, rgb565(OUT), rgb565(a), rgb565(b), rgb565(c), rgb565(C["white"]), rgb565(C["black"]), rgb565(C["pink"]),
+                   rgb565(d), rgb565(C["tongue"])] + h
+            lines.append("        {" + ", ".join(f"0x{v:04X}" for v in pal) + "},")
+        lines.append("    },")
+    lines.append("};")
+    def dark(c):                                                 # (as tint(): dark enough under white letters)
+        k = min(1.0, 150.0 / (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]))
+        return rgb565([int(v * k) for v in c])
+    lines.append("static const uint16_t KID_MK_TINT[KID_MK_COLORS] = {" + ", ".join(f"0x{dark(t[1]):04X}" for t in MK_COLORS) + "};")
+    return bodies, lines
+
+
+def mk_sheet(png):
+    """every body in every face, each row another color and hat, to check by eye"""
+    k = 3
+    sheet = Image.new("RGB", (len(MK_FACES) * (N * k + 6), len(MK_BODIES) * ((N + 16) * k + 6)), (120, 200, 255))
+    for b, (_, bf) in enumerate(MK_BODIES):
+        body = bf().done()
+        sx, sy = body.eyes[0][:2]
+        cx, by, w = mk_hat_at(MK_BODIES[b][0], body.im)
+        for f, (_, ff) in enumerate(MK_FACES):
+            face = Pic()
+            ff(face)
+            im = Image.new("RGBA", (N, N + 16))
+            im.paste(body.im, (0, 16), body.im)
+            fi = face.im.crop((24 - 15 + OFF, 24 - 11 + OFF, 24 + 15 + OFF, 24 + 11 + OFF))
+            im.alpha_composite(fi, (sx - 15, 16 + sy - 11))
+            _, a, s, l, e = MK_COLORS[(b + f) % len(MK_COLORS)]
+            fill = {C["mk_main"]: a, C["mk_shade"]: s, C["mk_light"]: l, C["mk_extra"]: e}
+            for y in range(N + 16):
+                for x in range(N):
+                    q = im.getpixel((x, y))
+                    if q[3] and q[:3] in fill:
+                        im.putpixel((x, y), fill[q[:3]] + (255,))
+            if f % 2:
+                hh = HAT_H * w // HAT_W
+                im.alpha_composite(hat_sprite(HATS[(b + f) % len(HATS)][1]).resize((w, hh), Image.NEAREST), (cx - w // 2, 16 + by - hh))
+            big = im.resize((N * k, (N + 16) * k), Image.NEAREST)
+            sheet.paste(big, (f * (N * k + 6) + 3, b * ((N + 16) * k + 6) + 3), big)
+    sheet.save(png)
 
 
 hat_anchors = []
@@ -2995,9 +3395,9 @@ def main(out, png=None):
                  " half width << 12, 0 none): kid.c blinks the eyes and opens the mouth to sing */")
     lines.append("static const uint32_t KID_EYES[KID_NART][4] = {" + ", ".join("{" + ", ".join(str(e) for e in f[0]) + "}" for f in faces) + "};")
     lines.append("static const uint16_t KID_MOUTH[KID_NART] = {" + ", ".join(str(f[1]) for f in faces) + "};")
-    ids = [SAVE_ID[n] for n, _ in FRIENDS]                       # (every friend has one, each its own, 1..126)
-    if len(set(ids)) != len(ids) or not all(1 <= i <= 126 for i in ids) or set(SAVE_ID) != {n for n, _ in FRIENDS}:
-        raise SystemExit("gen_kid_art: SAVE_ID needs every friend, each with its own number from 1 to 126")
+    ids = [SAVE_ID[n] for n, _ in FRIENDS]                       # (every friend has one, each its own, 1..120)
+    if len(set(ids)) != len(ids) or not all(1 <= i <= 120 for i in ids) or set(SAVE_ID) != {n for n, _ in FRIENDS}:
+        raise SystemExit("gen_kid_art: SAVE_ID needs every friend, each with its own number from 1 to 120")
     back = [255] * 127
     for k, i in enumerate(ids):
         back[i] = k
@@ -3019,6 +3419,8 @@ def main(out, png=None):
             raise SystemExit(f"{f.__name__}: {len(cols)} colours, 15 at most")
         icons.append([0] + [rgb565(c) for c in cols] + [0] * (15 - len(cols)))
         data.append(idx)
+    mk_bodies, mk_lines = mk_parts(enc)                          # MY FRIEND's bodies: after ALGORITHM's pictures
+    data += mk_bodies
     data, huf_count, huf_order = pack(data)
     at, n = [], 0
     for d in data:
@@ -3034,7 +3436,7 @@ def main(out, png=None):
     lines.append(f"#define KID_KEY_ROW {KID_KEY_ROW}u")
     lines.append("static const uint8_t KID_HUF_COUNT[16] = {" + ", ".join(map(str, huf_count)) + "};   /* codes of each length */")
     lines.append(f"static const uint16_t KID_HUF_RUN[{len(huf_order)}] = {{" + ", ".join(map(str, huf_order)) + "};   /* in code order */")
-    lines.append("static const uint16_t KID_RLE_AT[KID_NART + KID_ICON_N] = {" + ", ".join(map(str, at)) + "};")
+    lines.append(f"static const uint16_t KID_RLE_AT[KID_NART + KID_ICON_N + {len(mk_bodies)}] = {{" + ", ".join(map(str, at)) + "};")
     lines.append(f"static const uint8_t KID_RLE[{n}] = {{")
     for d in data:
         lines.append("    " + ",".join(str(b) for b in d) + ",")
@@ -3077,6 +3479,7 @@ def main(out, png=None):
     lines.append("/* where each picture's head top is: the hat's centre x, the row its bottom sits on, and its width (kid.c kid_hat) */")
     lines.append("static const uint8_t KID_HAT_AT[KID_NART][3] = {" + ", ".join("{%d, %d, %d}" % a for a in anchors) + "};")
     hat_anchors[:] = anchors
+    lines += mk_lines
     lines.append(f"#define KID_CLEF_W {len(CLEF[0])}")
     lines.append(f"#define KID_CLEF_H {len(CLEF)}")
     lines.append(f"static const uint16_t KID_CLEF[{len(CLEF)}] = {{    /* bit 15 the left column */")
@@ -3112,6 +3515,7 @@ def main(out, png=None):
             big = f().im.resize((N * 4, N * 4), Image.NEAREST)
             row.paste(big, (i * (N * 4 + 8) + 4, 4), big)
         row.save(png.replace(".png", "-icons.png"))
+        mk_sheet(png.replace(".png", "-make.png"))
 
 
 if __name__ == "__main__":

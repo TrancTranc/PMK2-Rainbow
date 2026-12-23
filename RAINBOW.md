@@ -12,8 +12,8 @@ at the next power-on.
 | Control | What happens |
 | --- | --- |
 | Keys | Play the friend's sound. The note's letter shows big in the band at the bottom, in its own color, and the friend hops. A music staff drops in at the top and writes the note (see below). |
-| PRESETS | Next or previous friend (103 of them, and a secret one; each with its own picture, sound, home sky and favorite beat). |
-| ALGORITHM | How the keys play, one step per turn (below): 1 FRIEND, 3 FRIENDS, STRUM, ACCORDION, GUESS, FOLLOW, CHORDS, COPY ME, ECHO BEAT, HIGH OR LOW. One step left of 1 FRIEND: SOUND LAB. Two: MY BEAT. |
+| PRESETS | Next or previous friend (103 of them, and a secret one; each with its own picture, sound, home sky and favorite beat). The ones the child made in MY FRIEND come one step left of DUCKY. |
+| ALGORITHM | How the keys play, one step per turn (below): 1 FRIEND, 3 FRIENDS, STRUM, ACCORDION, GUESS, FOLLOW, CHORDS, COPY ME, ECHO BEAT, HIGH OR LOW. One step left of 1 FRIEND: SOUND LAB. Two: MY BEAT. Three: MY FRIEND. |
 | SELECT | The beat slower or faster (SLOW, WALK, FAST). |
 | KNOB 1 | Big and small. Low notes make a big friend, high notes a small one. OCT- and OCT+ do the same. |
 | KNOB 2 | Day to night. The sky darkens, the sun sets, the moon comes out, and the sound gets softer and darker. |
@@ -47,6 +47,7 @@ at the next power-on.
 
 | Setting | What the keys do |
 | --- | --- |
+| MY FRIEND | Three steps left of 1 FRIEND. The child makes a friend and names it; the keys play it as it is made ([below](#my-friend)). |
 | MY BEAT | Two steps left of 1 FRIEND. The keys are a drum grid: the child's own beat ([below](#my-beat)). |
 | SOUND LAB | One step left of 1 FRIEND. Each key plays its note, and the knobs shape the friend's sound ([below](#sound-lab)). |
 | 1 FRIEND | Each key plays its note. |
@@ -60,7 +61,7 @@ at the next power-on.
 | ECHO BEAT | A rhythm game, from Rainbow Wave. The friend plays a rhythm on G (its key lit, the band says LISTEN) and writes it on the staff as it plays: quarters, eighths (two together beamed, one alone flagged) and dotted quarters, the note sounding in orange. Then YOUR TURN: the child taps it back on any key, at any speed. What counts is the spacing of the taps against each other, each within about a third, and each one tapped turns green on the staff. Two right in a row and harder rhythms join in, three wrong and an easier one. PLAY hears it again. The card shows for 3 seconds first, then makes way for the staff. |
 | HIGH OR LOW | An ear game, from Rainbow Wave. Two notes play, then OCT+ and OCT- blink: OCT+ if the second was higher, OCT- if lower. An octave apart at first, closer as three in a row come right, down to a half step; two wrong and a step easier. No key lights while the notes play, so the keys never give the answer away, until a miss: then the same two play again with their keys lit. PLAY hears them again. OCT+ and OCT- don't change the friend's size here. |
 
-Each setting has a picture, for children who do not read yet: a drum with its steps (MY BEAT), a flask (SOUND LAB), a smiling face, three singing friends, a harp, an accordion, a
+Each setting has a picture, for children who do not read yet: a face half painted (MY FRIEND), a drum with its steps (MY BEAT), a flask (SOUND LAB), a smiling face, three singing friends, a harp, an accordion, a
 speech bubble with a note and a question mark, piano keys with one lit, and two bubbles trading notes. It shows beside the setting's name when ALGORITHM turns,
 and stays at the left of the band while any setting but 1 FRIEND is on.
 
@@ -91,11 +92,43 @@ its sound:
 | HOME | BEFORE: the friend's own sound (HOME blinks). Again, AFTER: the changed one. With nothing changed, a surprise friend. | |
 
 Every friend keeps its settings until the FM-1 is switched off, and in all of ALGORITHM's modes. WRITE's songs play the
-friends' own sounds. OCT- and OCT+ still make the friend big and small; the staff makes way for the cards.
+friends' own sounds. A friend the child made ([MY FRIEND](#my-friend)) keeps its settings for good, and in WRITE too. OCT- and OCT+ still make the friend big and small; the staff makes way for the cards.
 
 How it works: `firmware/src/kid_lab.c` is the sound and `kid_lab_ui.c` the picture. BRIGHT turns each engine's own brightness
 (`KL_TONE`), and a small tone control on the friend's track (`fx.c` `tone_track`) does the rest, so a plain sine answers it as
 well. SHAPE moves the envelope; FM6 has envelopes of its own, which `fm6_shape` scales. It takes about 300 bytes of memory.
+
+## MY FRIEND
+
+ALGORITHM three steps left of 1 FRIEND: the child makes a friend, and the keys play it all the while. A new one starts with the
+sound of the friend that was on, as the child left it in the SOUND LAB.
+
+| Control | What it changes |
+| --- | --- |
+| PRESETS | The body: BLOB, CAT, BUNNY, BEAR, CHICK, ALIEN, MONSTER, GHOST, DINO, ROBOT, STAR, OCTOPUS. |
+| SELECT | The face, 12 of them, from HAPPY to ONE EYE, GLASSES and SILLY. |
+| KNOB 1 | The color, 12 of them. |
+| KNOB 2 | The hat: the ten hats (and the STAR hat, once it is won), or none. |
+| KNOB 3 | The sky it lives in. |
+| KNOB 4 | The sound: the one it came with, then every sound the child made in the SOUND LAB (MY DUCKY, with a yellow dot on the card), then 16 friends' own. |
+| HOME | A surprise: all but the sound. HOME again brings the friend back as it was. |
+| SAVE | Its name. Each key is a letter, A on the first key to Z, drawn on the keys on the screen; the last key takes one back. SAVE again keeps the friend, HOME goes back to making it. With no letters it is MY FRIEND. |
+| REC held 2 s | Starts another one. On a friend that is kept, it goes away; HOME, then SAVE, brings it back. |
+
+There is room for six. They are on PRESETS one step left of DUCKY, and they play in every setting, in the games and in WRITE. To
+change one, choose it and turn ALGORITHM to MY FRIEND. SAVE blinks while there is something to keep. A friend left without SAVE
+waits in MY FRIEND until the FM-1 is switched off.
+
+The SOUND LAB works on them as on any friend, and their settings are kept over power-off with them, written 4 seconds after the
+last turn while the beat is stopped. In WRITE's band they sound as the child made them. A song whose friend has gone plays it
+with DUCKY.
+
+How it works: `firmware/src/kid_make_rec.c` keeps the friends, `kid_make.c` is the mode and `kid_make_ui.c` the picture. A friend is
+14 bytes: body, face, color, hat, sky, the save ID of the friend whose sound it has, the four SOUND LAB settings, ten letters and
+a check byte. Six are 84 bytes, in settings that no engine uses (`favorites.factory[2 .. 12][16 .. 23]`). `tools/gen_kid_art.py`
+draws the bodies and faces; the firmware puts a face and a hat on a body a row at a time as it draws, so 12 bodies, 12 faces and
+12 colors take about 22 KB with everything else, and no picture is kept in RAM. Its words are English in the translated versions
+for now. On the SMK-37 it builds, but nobody has tried it there.
 
 ## MY BEAT
 
