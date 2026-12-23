@@ -12,7 +12,7 @@ static struct {
     uint16_t pal[16];                   /* the friend's colours, darker or lighter */
     int16_t cx, cy, rx, ry;             /* BRIGHT's glow round the friend, rx 0 none */
     uint16_t glow;                      /* .. how strong, 0 .. 256 in its middle */
-    uint8_t cards, turned;              /* the cards show; the one whose knob was just turned, + 1 */
+    uint8_t cards, turned;              /* the cards show (2: MY FRIEND's); the one whose knob was just turned, + 1 */
 } klf;
 
 static const uint16_t *kid_lab_pal(const uint16_t *pal)
@@ -30,7 +30,7 @@ static const uint16_t *kid_lab_pal(const uint16_t *pal)
 
 static void kid_lab_size(int32_t *s, int32_t *h)   /* SHAPE: a short sound squat, a long one tall */
 {
-    int32_t top = kid.mode == KM_LAB ? (int32_t)KID_GROUND - KL_TOP : (int32_t)KID_GROUND - 4;
+    int32_t top = KID_CARDS() ? (int32_t)KID_GROUND - KL_TOP : (int32_t)KID_GROUND - 4;
     *h = *h * (100 + kl.shape * 9) / 100;
     *s = *s * (100 - kl.shape * 5) / 100;
     if (*h > top)
@@ -82,6 +82,8 @@ static uint32_t kid_lab_cards(uint32_t now)
     return 0x1AB00000u ^ kl_pack() ^ (uint32_t)klf.turned << 16 ^ (kl.before ? 1u << 19 : 0u);
 }
 
+static int32_t kid_make_card_px(int32_t i, int32_t cx, int32_t cy);   /* (kid_make_ui.c) */
+
 static int32_t kid_lab_px(int32_t x, int32_t y)    /* a card at (x, y), -1 none */
 {
     static const uint8_t ICON[4][8] = {            /* a sun, a stretch, a star, a wave: 8 x 8, twice the size */
@@ -97,6 +99,10 @@ static int32_t kid_lab_px(int32_t x, int32_t y)    /* a card at (x, y), -1 none 
         return -1;
     if (!kw_in_box(cx, cy, 2, 2, KL_W - 3, KL_H - 3, 4))
         return klf.turned == i + 1 ? KID_WHITE : KID_INK;
+    if (klf.cards == 2u) {                         /* (MY FRIEND's) */
+        v = kid_make_card_px(i, cx, cy);
+        return v >= 0 ? v : RGB(28, 28, 58);
+    }
     if (cx >= 20 && cx < 36 && cy >= 4 && cy < 20 && ((ICON[i][(cy - 4) / 2] >> (7 - (cx - 20) / 2)) & 1))
         return COL[i];
     if (cy >= 23 && cy < 29 && cx >= 7 && cx < 48) {   /* the setting: BRIGHT and SHAPE from the middle, the others from 0 */

@@ -4,7 +4,7 @@
 // Checks: it is on from power-up (the hello, then the friend's name in the band), a key sounds and shows its letter in the bubble,
 // PRESETS changes the friend (the band), every friend sounds at about the same level, MASTER is capped, PLAY starts
 // the beat, the top row's tapped effects (and that a key after the tap still sounds), the staff, the grown-ups' VOLUME and the limiter,
-// the SOUND LAB, MY BEAT, 21 beats on SEQ, REC's skies, and HOME + SAVE held 3 s leaves for the full Felucca. With OUT_DIR, a screenshot of each step (.ppm).
+// the SOUND LAB, MY BEAT, MY FRIEND, 21 beats on SEQ, REC's skies, and HOME + SAVE held 3 s leaves for the full Felucca. With OUT_DIR, a screenshot of each step (.ppm).
 import fs from "fs";
 
 const wasmPath = process.argv[2] || "build/emu/felucca.wasm", outDir = process.argv[3];
@@ -1327,7 +1327,7 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
     return { hz: Math.round(Math.sqrt(d / e) * 44100 / 2 / Math.PI), pk, ms: Math.round(last / 44.1) };
   };
   for (let i = 0; i < 12; i++) turn(EN.ALGO, -1);
-  turn(EN.ALGO, 1); turn(EN.ALGO, 1);                                                             // 1 FRIEND
+  for (let i = 0; i < 3; i++) turn(EN.ALGO, 1);                                 // 1 FRIEND
   ex.web_kid_friend_set(0); render(300);
   turn(EN.K3, -8); turn(EN.K4, -8); turn(EN.K1, 0);
   ex.web_kid_friend_set(50); render(300);                                       // ELEPHANT: a sound that holds
@@ -1415,7 +1415,7 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   const kept = set();
   ex.web_enc(EN.K1, 1); render(100); ex.web_buttons(0); render(300);
   check("HOME held 1 s, then KNOB 1: still the grown-ups' STAFF", set() === kept);
-  for (let f = 0; f < NFP; f++) { ex.web_kid_friend_set(f); render(15); for (const r of [EN.K1, EN.K2]) ex.web_enc(r, -4); for (const r of [EN.K3, EN.K4]) ex.web_enc(r, -8); render(20); }
+  for (let f = 0; f < NFP; f++) { ex.web_kid_friend_set(f); render(15); ex.web_enc(EN.K1, -lab().bright); ex.web_enc(EN.K2, -lab().shape); for (const r of [EN.K3, EN.K4]) ex.web_enc(r, -8); render(20); }
   ex.web_kid_friend_set(50); render(50);
   turn(EN.K1, -lab().bright); turn(EN.K2, -lab().shape); turn(EN.K3, -8); turn(EN.K4, -8);
   turn(EN.ALGO, 1);
@@ -1566,6 +1566,136 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   check("an empty one: outside, the friend's own beat", ex.web_kid_beat() !== 21);
   for (let i = 0, was = 0; i < 22; i++) { tap(B.SEQ); if (ex.web_kid_beat() === 21) was++; if (i === 21) check("..and SEQ passes it by", was === 0); }
   ex.web_kid_friend_set(1); render(50); ex.web_kid_friend_set(0); render(300);
+}
+
+// MY FRIEND (kid_make.c): ALGORITHM three steps left of 1 FRIEND: PRESETS the body, SELECT the face, KNOB 1 to 4 the color, the
+// hat, the sky and the sound; HOME a surprise and back, SAVE its name (a letter a key) and it is on PRESETS, one step
+// left of DUCKY; the SOUND LAB's settings are its own, WRITE has them too, and all of it is kept over power-off
+{
+  const MADE = 120, st = (e = ex) => { const v = e.web_kid_make(); return { used: v & 63, slot: (v >> 8) & 7, changed: (v >> 16) & 1, naming: (v >> 17) & 1, on: (v >> 18) & 1 }; };
+  const rec = (s = 6, e = ex) => { const b = (i) => e.web_kid_make_byte(s, i); return { body: b(0) & 15, face: b(0) >> 4, color: b(1) & 15, hat: b(1) >> 4, sky: b(2), base: b(3), lab: b(4) | b(5) << 8 }; };
+  const all = (s = 6, e = ex) => Array.from({ length: 13 }, (_, i) => e.web_kid_make_byte(s, i)).join();
+  const turn = (r, d) => { for (let i = 0; i < Math.abs(d); i++) { ex.web_enc(r, Math.sign(d)); render(60); } render(100); };
+  const tap = (b, ms = 80) => { ex.web_buttons(1 << b); render(ms); ex.web_buttons(0); render(150); };
+  const key = (k) => { ex.web_keys(1 << k); render(60); ex.web_keys(0); render(60); };
+  const type = (w) => { for (const c of w) key(c.charCodeAt(0) - 65); };
+  const word = () => { let s = ""; for (let i = 0, c; (c = ex.web_kid_txt(i)); i++) s += String.fromCharCode(c); return s; };
+  const name = (e = ex) => { let s = ""; for (let i = 0, c; (c = e.web_kid_name(i)); i++) s += String.fromCharCode(c); return s; };
+  const pic = () => new Uint16Array(mem.buffer, ex.web_screen(), 240 * 240).slice();
+  const lab = () => { const v = ex.web_kid_lab(); return [(v & 15) - 4, ((v >> 4) & 15) - 4, (v >> 8) & 15, (v >> 12) & 15].join(); };
+  const params = () => Array.from({ length: 128 }, (_, i) => ex.web_kid_param(i)).join();
+  const gate = (v, i) => i !== 32;                                              // (P_SGATE: the last song's steps, no sound of a key)
+  const en = !ex.web_kid_translated(), hat0 = ex.web_kid_hat();
+  const again = async () => {
+    const nor = new Uint8Array(mem.buffer, ex.web_nor(), ex.web_nor_size()).slice();
+    const e = (await WebAssembly.instantiate(fs.readFileSync(wasmPath), {})).instance.exports;
+    e._initialize(); new Uint8Array(e.memory.buffer, e.web_nor(), e.web_nor_size()).set(nor); e.web_boot();
+    for (let i = 0; i < 500; i++) e.web_render(128);
+    return e;
+  };
+  if (ex.web_playing()) tap(B.PLAY);
+  ex.web_kid_friend_set(50); render(200);                                       // ELEPHANT, brighter and shorter in the SOUND LAB
+  turn(EN.ALGO, -1); turn(EN.K1, 2); turn(EN.K2, -1); turn(EN.K3, 3);
+  const mine = lab();
+  turn(EN.ALGO, 1); ex.web_kid_friend_set(0); render(200);
+  check("MY FRIEND: none to begin with", st().used === 0 && !st().on);
+  turn(EN.PRESETS, -1);
+  check("..one step left of DUCKY: the last friend, as before", ex.web_kid_friend() < NF); turn(EN.PRESETS, 1);
+  const ducky = params();
+  turn(EN.ALGO, -3);
+  shot("make_card");
+  check("MY FRIEND: ALGORITHM three steps left, its card", st().on && ex.web_kid_card() !== 0 && ex.web_kid_friend() === MADE + 6);
+  turn(EN.ALGO, -1); check("..and that is the end of the dial", st().on);
+  render(1500);
+  const r0 = rec(), own = params();
+  check("..with DUCKY's sound", own === ducky && r0.lab === 0);
+  const seen = {}, steps = [["body", EN.PRESETS, 12], ["face", EN.SELECT, 12], ["color", EN.K1, 12], ["hat", EN.K2, 11], ["sky", EN.K3, 14]];
+  const p0 = pic();
+  for (const [what, r, n] of steps) {
+    const a = rec(), vals = new Set(); let words = new Set(), fine = true;
+    for (let i = 0; i < n; i++) { turn(r, 1); vals.add(rec()[what]); words.add(word()); fine &&= word().length > 0; if (i === 4) shot(`make_${what}`); }
+    seen[what] = [...words];
+    check(`${what}: ${vals.size}, a word each, and round again (${seen[what].slice(0, 3).join(", ")} ..)`, vals.size === n && words.size === n && fine && JSON.stringify(rec()) === JSON.stringify(a) && !ex.web_kid_card());
+    turn(r, -1); check(`..left goes back`, rec()[what] !== a[what]); turn(r, 1);
+  }
+  check("..the sound as it was", params() === own);
+  turn(EN.PRESETS, 2); turn(EN.SELECT, 5); turn(EN.K1, 3); turn(EN.K3, 2);      // a bunny
+  check("its picture changes", pic().some((v, i) => v !== p0[i]));
+  // its sound: the first after DUCKY's own is the child's ELEPHANT
+  turn(EN.K4, 1);
+  check(`KNOB 4: the child's own sound first ("${word()}")`, rec().base !== 0 && rec().lab !== 0 && lab() === mine && (!en || word() === "MY ELEPHANT"));
+  const labbed = params(); shot("make_sound");
+  const snd = new Set([rec().base + ":" + rec().lab]); let quiet = 0;
+  for (let i = 0; i < 25; i++) { turn(EN.K4, 1); const s = rec().base + ":" + rec().lab; if (snd.has(s)) break; snd.add(s); peak = 0; ex.web_keys(1 << 12); render(400); ex.web_keys(0); render(100); if (peak < 0.015) quiet++; }
+  check(`..${snd.size} sounds, each heard, and round again`, snd.size === 17 && !quiet && params() === labbed);
+  // HOME: a surprise, and back
+  const before = all();
+  tap(B.HOME); const sur = all(); shot("make_surprise");
+  check("HOME: a surprise, with the same sound", sur !== before && lab() === mine);
+  tap(B.HOME); check("HOME again: as it was", all() === before);
+  // leaving without SAVE: the friend from before, and it waits
+  turn(EN.ALGO, 3);
+  check("left without SAVE: the friend from before is back", ex.web_kid_friend() === 0 && !st().on && lab() === "0,0,0,0");
+  turn(EN.PRESETS, 1); turn(EN.ALGO, -3);
+  check("..and it waits there", all() === before && st().changed);
+  // SAVE, a name
+  tap(B.SAVE);
+  check("SAVE: its name", st().naming && st().used === 0); shot("make_name0");
+  peak = 0; ex.web_keys(1 << 9); render(150); check(`..a key is a letter, and still sounds (${peak.toFixed(2)})`, peak > 0.02); ex.web_keys(0); render(60);
+  type("OZY"); key(26); type("Y"); turn(EN.PRESETS, 1); turn(EN.ALGO, 1); shot("make_name");
+  tap(B.HOME); check("HOME: back to making it, nothing kept", !st().naming && st().on && st().used === 0 && all().split(",").slice(0, 6).join() === before.split(",").slice(0, 6).join());
+  tap(B.SAVE); type("ABCDEFGHIJ"); for (let i = 0; i < 12; i++) key(26); type("JOZY");
+  tap(B.SAVE); render(300); shot("make_saved");
+  check(`SAVE: kept, in 1 FRIEND, by name ("${name()}")`, st().used === 1 && !st().on && ex.web_kid_friend() === MADE && name() === "JOZY" && lab() === mine && params() === labbed);
+  render(2500); ex.web_keys((1 << 7) | (1 << 14)); render(300); shot("make_plays"); ex.web_keys(0); render(200);
+  turn(EN.PRESETS, 1); check("PRESETS: DUCKY is one step right", ex.web_kid_friend() === 0);
+  turn(EN.PRESETS, -1); check("..and it is one step left of DUCKY", ex.web_kid_friend() === MADE);
+  // tuned further in the SOUND LAB; the ELEPHANT keeps its own
+  turn(EN.ALGO, -1); check("SOUND LAB: with the settings it came with", lab() === mine);
+  turn(EN.K1, 2); turn(EN.K4, 4); const tuned = lab(), tp = params(); shot("make_lab");
+  tap(B.HOME); check("..HOME there: BEFORE, its base's own sound", lab() === "0,0,0,0"); tap(B.HOME);
+  ex.web_kid_friend_set(50); render(150); check("..the ELEPHANT keeps its own", lab() === mine);
+  turn(EN.ALGO, 1); ex.web_kid_friend_set(MADE); render(150);
+  check(`..and so does the child's (${tuned})`, lab() === tuned && params() === tp && tuned !== mine);
+  render(4500);
+  const e2 = await again();
+  e2.web_kid_friend_set(MADE); for (let i = 0; i < 100; i++) e2.web_render(128);
+  check("off and on: kept, its looks, its name and its sound", st(e2).used === 1 && all(0, e2) === all(0) && name(e2) === "JOZY" && e2.web_kid_friend() === MADE && Array.from({ length: 128 }, (_, i) => e2.web_kid_param(i)).filter(gate).join() === tp.split(",").filter(gate).join());
+  // WRITE: in the band, sounding as the child made it
+  tap(B.SAVE); render(200); turn(EN.PRESETS, 1); turn(EN.PRESETS, -1); key(12); key(14);   // (in the band, though another song has a full one)
+  let t = -1; for (let i = 0; i < 3; i++) if (ex.web_kid_trk_tone(i)) t = i;
+  check(`WRITE: in the band as the child made it (track ${t + 1}, BRIGHT ${t < 0 ? 0 : ex.web_kid_trk_tone(t)})`, t >= 0 && ex.web_kid_trk_tone(t) === 4);
+  render(300); shot("make_write");
+  tap(B.SAVE); render(200);
+  // from here MY FRIEND changes it
+  turn(EN.ALGO, -3);
+  check("MY FRIEND on it: that one is changed", st().slot === 1 && !st().changed && all() === all(0));
+  turn(EN.K1, 1); tap(B.SAVE); tap(B.SAVE); render(200);
+  check("..and kept in its place, with its name", st().used === 1 && name() === "JOZY" && ex.web_kid_friend() === MADE);
+  // REC held: it goes, and HOME and SAVE bring it back
+  turn(EN.ALGO, -3); const jozy = all();
+  tap(B.REC); check("REC tapped: nothing", st().used === 1 && all() === jozy);
+  ex.web_buttons(1 << B.REC); render(2300); ex.web_buttons(0); render(100);
+  check(`REC held 2 s: gone ("${word()}")`, st().used === 0 && all() !== jozy && (!en || word() === "BYE BYE"));
+  tap(B.HOME); check("..HOME: there again", all() === jozy); tap(B.SAVE); tap(B.SAVE); render(200);
+  check("..and SAVE keeps it", st().used === 1 && name() === "JOZY");
+  // six of them, no more
+  const made = [];
+  for (let i = 1; i < 6; i++) { ex.web_kid_friend_set(i); render(60); turn(EN.ALGO, -3); turn(EN.PRESETS, i); tap(B.SAVE); if (i > 1) type("NO" + "ABCDEF"[i]); tap(B.SAVE); render(100); made.push(name()); }
+  check(`six friends (${made.join(", ")})`, st().used === 63 && made[0] === (en ? "MY FRIEND" : made[0]) && made[4] === "NOF");
+  turn(EN.PRESETS, 1); turn(EN.PRESETS, -6); check("..all on PRESETS", ex.web_kid_friend() === MADE);
+  ex.web_kid_friend_set(3); render(60); turn(EN.ALGO, -3); turn(EN.K1, 1); tap(B.SAVE);
+  check(`a seventh: no room ("${word()}")`, !st().naming && st().used === 63 && (!en || word() === "NO ROOM"));
+  ex.web_buttons(1 << B.REC); render(2300); ex.web_buttons(0); render(100);
+  check(`REC held on a new one: another ("${word()}")`, st().used === 63 && !st().changed && (!en || word() === "NEW FRIEND"));
+  turn(EN.ALGO, 3); render(4500);
+  const e3 = await again(); check("off and on: all six", st(e3).used === 63);
+  for (let i = 0; i < 6; i++) { ex.web_kid_friend_set(MADE + i); render(60); turn(EN.ALGO, -3); ex.web_buttons(1 << B.REC); render(2300); ex.web_buttons(0); render(100); turn(EN.ALGO, 3); }
+  check("all gone: DUCKY", st().used === 0 && ex.web_kid_friend() === 0);
+  ex.web_kid_friend_set(MADE); render(60); check("..an empty place is DUCKY too", ex.web_kid_friend() === 0);
+  ex.web_kid_friend_set(50); render(60); turn(EN.ALGO, -1); turn(EN.K1, -2); turn(EN.K2, 1); turn(EN.K3, -3); turn(EN.ALGO, 1);
+  ex.web_kid_friend_set(0); render(4500);
+  check("..and the hat is still everyone's own", ex.web_kid_hat() === hat0);
 }
 
 for (const r of [EN.K1, EN.K2, EN.K3, EN.K4, EN.ALGO, EN.SELECT]) { ex.web_enc(r, 3); render(200); }

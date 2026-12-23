@@ -59,7 +59,7 @@ static int kid_smk_input(uint32_t pressed)
             kid.fr = (uint8_t)((kid.fr + 1u + rng() % (KID_N - 1u)) % KID_N);
             kw_stamp(kid.fr);
         } else {
-            kid_friend(kid.fr + 1u + rng() % (KID_N - 1u));
+            kid_friend(((KID_MADE(kid.fr) ? 0u : kid.fr) + 1u + rng() % (KID_N - 1u)) % KID_N);
         }
         kid.party_ms = fm1_ms | 1u;
     }
