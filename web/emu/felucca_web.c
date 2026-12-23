@@ -539,6 +539,12 @@ EXPORT uint32_t web_kid_fsong(void) { return kid.f_song; }                      
 EXPORT uint32_t web_kid_faved(uint32_t song) { return (uint32_t)kid_faved(song); }   /*  and its heart) */
 EXPORT uint32_t web_kid_card(void) { return kf.card ? 1u + kid.mode : 0u; }   /* (kid_test.mjs: ALGORITHM's card, mode + 1) */
 EXPORT uint32_t web_kid_knobs(void) { return kid.echo | (uint32_t)kid.wiggle << 8 | (uint32_t)kid.night << 16; }   /* (kid_test.mjs: KNOB 3, 4, 2) */
+EXPORT uint32_t web_kid_lab(void)       /* (kid_test.mjs: the SOUND LAB: BRIGHT + 4, SHAPE + 4, SPARKLE, WOBBLE, in it, BEFORE, the glow) */
+{
+    return (uint32_t)(kl.bright + 4) | (uint32_t)(kl.shape + 4) << 4 | (uint32_t)kid.echo << 8 | (uint32_t)kid.wiggle << 12 |
+           (uint32_t)(kid.mode == KM_LAB) << 16 | (uint32_t)(kl.before != 0u) << 17 | (uint32_t)(uint16_t)klf.rx << 20;
+}
+EXPORT int32_t web_kid_param(uint32_t i) { return i < P_COUNT ? trk[0].p[i] : 0; }     /* (.. a value of the friend's sound) */
 EXPORT uint32_t web_kid_cheer(void) { return kid.cheer_n | ((uint32_t)kid.cheer_on << 8); }   /* (kid_test.mjs: the cheer's notes left, and sounding) */
 EXPORT uint32_t web_kid_friend(void) { return kid.fr; }
 EXPORT uint32_t web_kid_nf(void) { return kid_nf(); }                             /* (kid_test.mjs: the friends, the packs' too) */

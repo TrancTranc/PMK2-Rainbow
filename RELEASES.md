@@ -16,6 +16,16 @@ sure the number comes next, the name starts with the right letter and is one of 
 look-alike), and the date is in order. The workflow then puts the number and the friend on the toy (hold HOME), the
 website, the installer and the browser version, and makes a GitHub release with the FM-1 packages.
 
+## 20 · Turtle · December 23, 2026
+
+- SOUND LAB: turn ALGORITHM one step left of 1 FRIEND and the four knobs shape the friend's sound. BRIGHT goes from dark
+  to glowing, SHAPE from a short pluck to a long, slow note, SPARKLE adds echoes and WOBBLE wobbles.
+- The friend does what the sound does. It glows, stretches tall or squashes flat, leaves copies with twinkling stars, and
+  wiggles.
+- HOME plays the friend's own sound, to compare (BEFORE), and the changed one again (AFTER).
+- Every friend remembers its settings until the FM-1 is switched off, and keeps them in the games too. An idea from
+  TrancTranc on GitHub, for a niece who is 8 and learning the piano.
+
 ## 19 · Snowman · December 19, 2026
 
 - Expansion packs work on the SMK-37 too. Its flash has room for only two sample slots, so a pack goes in a space of
