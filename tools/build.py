@@ -107,8 +107,32 @@ def tc_all(*cmds):
         return list(ex.map(lambda c: tc(*c), cmds))
 
 
+PILLOW_MIN = (11, 2)                 # older ones draw polygons a pixel wider: SHARK is too wide, others differ
+
+
+def check_python():
+    """stop before anything is generated if Pillow or fontTools is missing or too old, and say what to install"""
+    need = []
+    try:
+        import PIL
+        if tuple(int(n) for n in PIL.__version__.split(".")[:2]) < PILLOW_MIN:
+            need.append(f"Pillow {'.'.join(map(str, PILLOW_MIN))} or newer (this one is {PIL.__version__})")
+    except ImportError:
+        need.append("Pillow")
+    try:
+        import fontTools  # noqa: F401
+    except ImportError:
+        need.append("fontTools")
+    if need:
+        raise SystemExit(f"build: {sys.executable} needs {' and '.join(need)}. In a virtual environment:\n"
+                         "  python3 -m venv ~/pmk-tools\n"
+                         "  . ~/pmk-tools/bin/activate\n"
+                         f"  pip install 'Pillow>={'.'.join(map(str, PILLOW_MIN))}' fonttools")
+
+
 def generate():
     """generated headers (UI fonts, icons, keycaps, palettes, tables, samples, the release: RELEASES.md)"""
+    check_python()
     GEN.mkdir(parents=True, exist_ok=True)
     for old in ("felucca_font.h", "felucca_icons.h"):     # headers of the bitmap font and icon atlas
         (GEN / old).unlink(missing_ok=True)

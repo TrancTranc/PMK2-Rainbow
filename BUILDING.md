@@ -10,8 +10,9 @@ The build makes three files in `build/`:
 
 ## Prerequisites (macOS)
 
-- Python 3 with Pillow and fontTools: `pip3 install Pillow fonttools` (the UI font and icons are
-  rasterised at build time)
+- Python 3 with Pillow 11.2 or newer and fontTools: `pip3 install 'Pillow>=11.2' fonttools` (the UI font and
+  icons are rasterised at build time). Ubuntu 24.04's own Pillow is too old: use a virtual environment
+  (`python3 -m venv ~/pmk-tools`, then `. ~/pmk-tools/bin/activate`) and install them there
 - Docker Desktop. The JieLi toolchain is Linux x86-64 only; the build runs each tool in a
   `linux/amd64` `debian:bookworm-slim` container (Rosetta on Apple silicon). Keep the source
   tree in a folder Docker can share, e.g. under `/Users`.

@@ -2341,8 +2341,21 @@ def icon_hilo():                                                 # HIGH OR LOW: 
     return p.done()
 
 
+def icon_lab():                                                  # a flask, its potion bubbling in a rainbow
+    p = Pic()
+    p.poly([(18, 6), (30, 6), (30, 18), (44, 42), (40, 46), (8, 46), (4, 42), (18, 18)], "white")
+    p.poly([(14, 28), (34, 28), (38, 34), (10, 34)], "yellow")
+    p.poly([(10, 34), (38, 34), (41, 40), (7, 40)], "pink")
+    p.poly([(7, 40), (41, 40), (40, 44), (8, 44)], "purple")
+    p.rect(15, 3, 33, 6, "lblue")                                # its rim
+    p.ell(21, 23, 2, 2, "lblue"); p.ell(27, 17, 2, 2, "pink")    # bubbles
+    p.eye(19, 34, 3); p.eye(29, 34, 3)
+    p.smile(24, 40, 3)
+    return p.done()
+
+
 ICONS = [icon_one, icon_choir, icon_strum, icon_accordion, icon_guess, icon_follow, icon_chords, icon_copy, icon_echo,
-         icon_hilo]
+         icon_hilo, icon_lab]
 
 
 # order = the firmware's (kid.c KID_SOUND)

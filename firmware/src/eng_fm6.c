@@ -46,6 +46,7 @@ static struct {                                  /* the patch through the macros
     uint8_t p[FP_SIZE + 1u];
     uint8_t gen, alg, fb, ok;
     int16_t e[7];                                /* P_E0..P_E6 it was made with */
+    int8_t shape;                                /* .. and fm6_shape */
     int32_t dt[6];                               /* DTUN: per operator, Q24 log2 */
 } fm6_eff[NTRK];
 static fm6_lfo_t fm6_lfo[NTRK];
@@ -242,22 +243,28 @@ static void fm6_poll(void)
     }
 }
 
+/* Rainbow mode's Sound Lab (kid.c kid_lab_to): SHAPE for a track, -4 (short, plucky) .. 4 (long, slow), 0 the patch's
+ * own. The operators' envelopes are the voice's, so the track's ADSR cannot do it */
+static volatile int8_t fm6_shape[NTRK];
+
 /* -------------------------------------------------------------- macros --- */
 /* the patch through E0..E6 (audio ISR; cheap when nothing changed) */
 static void fm6_sync(const track_t *t)
 {
     uint32_t tr = (uint32_t)(t - trk), k, j, car, n = 0;
     const int16_t *e = &t->p[P_E0];
-    int32_t meg, step;
+    int32_t meg, step, shape;
     if (tr >= NTRK)
         return;
-    if (fm6_eff[tr].ok && fm6_eff[tr].gen == fm6_pgen[tr]) {
+    shape = fm6_shape[tr];
+    if (fm6_eff[tr].ok && fm6_eff[tr].shape == shape && fm6_eff[tr].gen == fm6_pgen[tr]) {
         for (k = 0; k < 7u && fm6_eff[tr].e[k] == e[k]; k++)
             ;
         if (k == 7u)
             return;
     }
     fm6_eff[tr].gen = fm6_pgen[tr];
+    fm6_eff[tr].shape = (int8_t)shape;
     memcpy(fm6_eff[tr].p, fm6_patch[tr], FP_SIZE);
     for (k = 0; k < 7u; k++)
         fm6_eff[tr].e[k] = e[k];
@@ -272,6 +279,15 @@ static void fm6_sync(const track_t *t)
         for (k = 0; k < 6u; k++) {
             uint8_t *op = p + (5u - k) * FP_OP;              /* OP1 first: carriers in their order */
             uint32_t ki = 5u - k;
+            if (shape < 0) {                                 /* SHAPE short: no sustain, a quick fall and release */
+                op[FP_L1 + 2u] = (uint8_t)(op[FP_L1 + 2u] * (4 + shape) / 4);
+                for (j = 1; j < 4u; j++)
+                    op[FP_R1 + j] = (uint8_t)clamp(op[FP_R1 + j] - shape * 5, 0, 99);
+            } else if (shape > 0) {                          /* long: a slow start, fall and release */
+                op[FP_R1] = (uint8_t)clamp(op[FP_R1] > 99 - shape * 12 ? 99 - shape * 12 : op[FP_R1], 0, 99);
+                for (j = 1; j < 4u; j++)
+                    op[FP_R1 + j] = (uint8_t)(op[FP_R1 + j] * (10 - shape) / 10);
+            }
             fm6_eff[tr].dt[ki] = 0;
             if ((car >> ki) & 1u) {                          /* carriers 0, +1, -1, +2, -2, +3 steps apart */
                 static const int8_t SPREAD[6] = {0, 1, -1, 2, -2, 3};

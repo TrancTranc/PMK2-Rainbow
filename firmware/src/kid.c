@@ -11,6 +11,8 @@
  *               its chord, white keys their own notes), GUESS (an ear game: a friend sings a note,
  *               the child finds it), FOLLOW (songs to learn: the next key lights, SEQ the next song). Keys held together
  *               show their letters in their colours and the chord's name
+ *               One step left of 1 FRIEND, the SOUND LAB: KNOB 1 to 4 shape the friend's sound, and the friend with it
+ *               (kid_lab.c, kid_lab_ui.c)
  *   SELECT      the beat slower / faster
  *   KNOB 1      big / small: the octave (low notes, a big friend; high notes, a small one); OCT- / OCT+ too
  *   KNOB 2      day / night: the sky, the sun and the moon, and the sound gets darker (fx.c dark_block)
@@ -503,13 +505,15 @@ static const int8_t KID_SIN[32] = {0, 25, 49, 71, 90, 106, 117, 125, 127, 125, 1
                                    0, -25, -49, -71, -90, -106, -117, -125, -127, -125, -117, -106, -90, -71, -49, -25};
 
 enum { KH_NONE, KH_SIZE, KH_NIGHT, KH_ECHO, KH_WIGGLE, KH_SPEED, KH_CHORD, KH_SPARKLE, KH_BEAT, KH_VOLUME, KH_NEWSONG, KH_SONG,
-       KH_LOOK, KH_HAT, KH_STARS, KH_NEWHAT, KH_NEWFRIEND, KH_NEWSKY, KH_NOTES, KH_STAFF, KH_KEY, KH_ABOUT };
+       KH_LOOK, KH_HAT, KH_STARS, KH_NEWHAT, KH_NEWFRIEND, KH_NEWSKY, KH_NOTES, KH_STAFF, KH_KEY, KH_ABOUT,
+       KH_BRIGHT, KH_SHAPE, KH_TWINKLE, KH_WOBBLE, KH_BEFORE, KH_AFTER };   /* (the SOUND LAB's, kid_lab.c) */
 enum { KB_NAME, KB_NOTE, KB_HINT, KB_CHORD };
 /* ALGORITHM: how the keys play (kid_mode_set). CHOIR: three friends sing a chord; STRUM: an Omnichord (seq.c
  * kb_strum_map); GUESS: an ear game; FOLLOW: songs to learn, the next key lit */
-enum { KM_ONE, KM_CHOIR, KM_STRUM, KM_ACCORD, KM_GUESS, KM_FOLLOW, KM_CHORDS, KM_COPY, KM_ECHO, KM_HILO, KM_COUNT };
+enum { KM_ONE, KM_CHOIR, KM_STRUM, KM_ACCORD, KM_GUESS, KM_FOLLOW, KM_CHORDS, KM_COPY, KM_ECHO, KM_HILO, KM_LAB, KM_COUNT };   /* (KM_LAB: a step
+                                                  * left of KM_ONE on the dial, kid_mode_step) */
 static const char *const KID_MODE_NAME[KM_COUNT] = {"1 FRIEND", "3 FRIENDS", "STRUM", "ACCORDION", "GUESS", "FOLLOW",
-                                                    "CHORDS", "COPY ME", "ECHO BEAT", "HIGH OR LOW"};
+                                                    "CHORDS", "COPY ME", "ECHO BEAT", "HIGH OR LOW", "SOUND LAB"};
 /* a few words on how each one plays, for the grown-up to read out: the card in the staff's panel when ALGORITHM turns,
  * for KID_HELP_MS or until a key is pressed. Up to 3 lines of 17, the band's capitals (no punctuation in its font) */
 static const char *const KID_HELP[KM_COUNT] = {
@@ -522,7 +526,8 @@ static const char *const KID_HELP[KM_COUNT] = {
     "HOLD ALL THE KEYS\nTHAT LIGHT UP\nSEQ PICKS LESSONS",
     "LISTEN TO THE\nFRIEND\nTHEN PLAY IT BACK",
     "LISTEN TO THE\nRHYTHM THEN TAP\nIT ON ANY KEY",
-    "TWO NOTES PLAY\nHIGHER PRESS OCT+\nLOWER PRESS OCT-"};
+    "TWO NOTES PLAY\nHIGHER PRESS OCT+\nLOWER PRESS OCT-",
+    "KNOBS 1 2 3 4\nCHANGE THE SOUND\nHOME HEARS BEFORE"};
 #define KID_HELP_MS 7000u
 #define KID_LESSON_LEN 4u                /* CHORDS: chords a lesson (kid_lesson_chord), a bar each with the beat */
 static uint32_t kid_lesson_chord(uint32_t lesson, uint32_t i, uint32_t *root, char *name, uint32_t cap);
@@ -873,6 +878,9 @@ static const uint8_t *kid_row(uint32_t art, uint32_t ry)
 #endif
 
 static void kid_sound_to(track_t *t, uint32_t fr);
+static void kid_knobs(void);
+static void kid_hint(uint32_t h);
+#include "kid_lab.c"                           /* the SOUND LAB: BRIGHT, SHAPE, SPARKLE, WOBBLE */
 
 /* ---------------------------------------------------------------- sound */
 /* the sub octave (seq.c kb_sub_on): under the friend's notes, an octave down, a soft triangle on track 3 that follows
@@ -934,12 +942,14 @@ static void kid_knobs(void)                       /* the knobs' state into the f
     if (kw.on) {                                  /* (WRITE: track 1 is the band's, as written) */
         kb_sub_on = 0;
         kid.sub_ready = 0;
+        fx_tone = 0;                              /* (.. with the friends' own sounds) */
         return;
     }
     t->p[P_DLY] = (int16_t)clamp(kid.dly0 + kid.echo * 14, 0, 127);
     t->p[P_REV] = (int16_t)clamp(kid.rev0 + kid.echo * 6, 0, 127);
     t->p[P_LD_PIT] = (int16_t)clamp(kid_snd(kid.fr)->vib + KID_WIG * 5, -64, 63);
     t->p[P_LRATE] = 74;
+    kid_lab_to(t);                                /* (the SOUND LAB's BRIGHT, SHAPE and WOBBLE) */
     t->p[P_CHRD] = kid.chord && !drum_track(t) ? CH_MAJ : CH_OFF;    /* 3 FRIENDS: a major chord on any key, white or
                                                                    * black, to find the magic ones (a drum friend: one drum a key) */
     t->p[P_VOICE] = kid.chord || kid.mode == KM_STRUM || kid.mode == KM_ACCORD || kid.mode == KM_CHORDS ? V_POLY :
@@ -963,19 +973,26 @@ static void kid_knobs(void)                       /* the knobs' state into the f
             }
             for (i = 0; i < sizeof SAME; i++)
                 c->p[SAME[i]] = t->p[SAME[i]];
+            for (i = P_ATK; i <= P_REL; i++)      /* (.. as the SOUND LAB left it) */
+                c->p[i] = t->p[i];
+            for (i = P_E0; i <= P_E7; i++)
+                c->p[i] = t->p[i];
+            c->p[P_LD_FLT] = t->p[P_LD_FLT];
+            fm6_shape[2] = fm6_shape[0];
             c->p[P_VOICE] = V_POLY;
             c->p[P_CHRD] = CH_OFF;
             c->p[P_AMODE] = 0;
             c->p[P_MUTE] = 0;
         }
         kb_accord_trk = apart ? 2u : 0u;
+        fx_tone_trk = apart ? 5u : 1u;
         if (apart)
             kid.sub_ready = 0;
         kid_sub(!apart && kid.mode != KM_STRUM && kid.mode != KM_CHORDS);   /* (CHORDS: a sub under every key of a
                                                   * four-note chord took four of the eight voices, and the chord
                                                   * lost its top notes; the bass line plays the root there) */
     }
-    song.octave = kid.mode >= KM_GUESS || drum_track(t) ? 0 : kid.oct;   /* (GUESS, FOLLOW: the keys where the notes
+    song.octave = (kid.mode >= KM_GUESS && kid.mode != KM_LAB) || drum_track(t) ? 0 : kid.oct;   /* (GUESS, FOLLOW: the keys where the notes
                                                   * are; a drum friend: each key always its drum, big or small) */
 }
 
@@ -993,6 +1010,7 @@ static void kid_sound_to(track_t *t, uint32_t fr)
     if (t->eng_req != s->eng)
         set_engine_of(t, s->eng);
     apply_preset_to(t, p);
+    fm6_shape[t - trk] = 0;
     t->p[P_LEVEL] = s->level;
     t->p[P_GLIDE] = s->glide;
     t->p[P_GLMODE] = 1;                           /* (TIME: Felucca's RATE glide at these values is a few ms, not heard) */
@@ -1014,6 +1032,7 @@ static void kid_sound(void)
     kid.rev0 = (uint8_t)t->p[P_REV];
     kid.dly0 = (uint8_t)t->p[P_DLY];
     kid.voice0 = (uint8_t)t->p[P_VOICE];
+    kid_lab_own(t);
     kid_knobs();
 }
 
@@ -1164,6 +1183,7 @@ static void kid_friend(uint32_t f)
     kid_cheer_stop();                             /* (its note off while its sound is still there) */
     f %= kid_nf();
     kid.fr = (uint8_t)(KID_FRIEND_LOCKED(f) ? 0u : f);
+    kid_lab_load();
     kid_sound();
     kid.scene = kid_snd(kid.fr)->sky;
     if (kid.beat != kid_snd(kid.fr)->beat) {
@@ -1316,6 +1336,7 @@ static void kid_leave(void)
         kw_leave();
     kid_mode_set(KM_ONE);                         /* (the keys back to their own notes: STRUM off) */
     kid.on = 0;
+    fm6_shape[0] = fm6_shape[2] = fx_tone = 0;
     kt.talk = 0;
     kid_key_apply();                              /* (the full Felucca plays in its own key) */
     kid_fx_set(0);
@@ -1815,6 +1836,7 @@ static void kw_enter(void)
 {
     uint32_t s;
     kb_sub_on = 0;                                /* (WRITE: track 3 is a band friend's) */
+    fx_tone = 0;
     kid.sub_ready = 0;
     if (song.playing || chain_busy())
         transport_req = 2;
@@ -2602,6 +2624,8 @@ static void kid_mode_set(uint32_t m)
     kid.g_level = kid.g_streak = kid.g_wrong = kid.g_again = 0;
     kid.f_pos = 0;
     kid.f_done_ms = 0;
+    if (kid.mode == KM_LAB)                                       /* (the lab: from what KNOB 3 and 4 were at) */
+        kid_lab_keep();
     kid.m_len = kid.m_stars = kid.m_wrong = 0;                    /* (COPY ME: a new game, the first pattern in a moment) */
     kid.m_yes_ms = kid.m_try_ms = kid.m_done_ms = 0;
     kid_copy_again(fm1_ms, 900u);
@@ -2711,6 +2735,13 @@ static void kid_game(int32_t lo)
 }
 
 static uint32_t kid_lit_mask(uint32_t now);
+
+/* ALGORITHM a step left or right: the SOUND LAB, 1 FRIEND, 3 FRIENDS .. HIGH OR LOW */
+static uint32_t kid_mode_step(int32_t d)
+{
+    int32_t at = clamp((kid.mode == KM_LAB ? 0 : (int32_t)kid.mode + 1) + d, 0, KM_COUNT - 1);
+    return at ? (uint32_t)at - 1u : (uint32_t)KM_LAB;
+}
 
 static int32_t kid_lit_key(uint32_t now)                         /* the key to light (GUESS's hint, FOLLOW's next), -1 */
 {
@@ -2952,7 +2983,7 @@ static void kid_input(void)
             uint32_t c = song.playing ? (uint32_t)kw_at() % KW_COLS : kw.cur;
             kw.note[c][0] = kw.note[c][1] = 0;
             kw_changed();
-        } else {
+        } else if (kid.mode != KM_LAB || !kid_lab_home()) {   /* (the SOUND LAB: BEFORE and AFTER) */
             kid_friend(kid.fr + 1u + rng() % (kid_nf() - 1u));
             kid.party_ms = fm1_ms | 1u;
             kid_cheer(0);
@@ -3034,7 +3065,7 @@ static void kid_input(void)
         return;
     } else if (s != 0 && !kw.on) {                /* how the keys play: a step a turn */
         any = 1u;
-        kid_mode_set((uint32_t)clamp((int32_t)kid.mode + (s > 0 ? 1 : -1), 0, KM_COUNT - 1));
+        kid_mode_set(kid_mode_step(s > 0 ? 1 : -1));
         kid_hint(KH_CHORD);
         kid.help_ms = fm1_ms | 1u;                /* .. and how it plays, on a card */
     }
@@ -3067,7 +3098,10 @@ static void kid_input(void)
         kid_hint(KH_STAFF);
     } else
 #endif
-    if (s != 0 && !kw.on) {                      /* two detents an octave: a small hand turns a lot */
+    if (s != 0 && kid.mode == KM_LAB && !kw.on) {                 /* the SOUND LAB: BRIGHT */
+        any = 1u;
+        kid_lab_turn(0, s);
+    } else if (s != 0 && !kw.on) {               /* two detents an octave: a small hand turns a lot */
         any = 1u;
         kid.acc = (int8_t)clamp(kid.acc + s, -2, 2);
         if (kid.acc >= 2 || kid.acc <= -2) {
@@ -3086,7 +3120,10 @@ static void kid_input(void)
         kid_hint(KH_NOTES);
     } else
 #endif
-    if (s != 0) {
+    if (s != 0 && kid.mode == KM_LAB && !kw.on) {                 /* the SOUND LAB: SHAPE */
+        any = 1u;
+        kid_lab_turn(1, s);
+    } else if (s != 0) {
         any = 1u;
         uint32_t n = (uint32_t)clamp(kid.night + s, 0, 8);
         if (n != kid.night) {
@@ -3103,9 +3140,13 @@ static void kid_input(void)
         kid_hint(KH_STARS);
     } else
 #endif
-    if (s != 0 && !kw.on) {
+    if (s != 0 && kid.mode == KM_LAB && !kw.on) {                 /* the SOUND LAB: SPARKLE */
+        any = 1u;
+        kid_lab_turn(2, s);
+    } else if (s != 0 && !kw.on) {
         any = 1u;
         kid.echo = (uint8_t)clamp(kid.echo + s, 0, 8);
+        kid_lab_hand();
         kid_knobs();
         kid_hint(KH_ECHO);
     }
@@ -3116,9 +3157,13 @@ static void kid_input(void)
         kid_hat_step(s);
     } else
 #endif
-    if (s != 0 && !kw.on) {
+    if (s != 0 && kid.mode == KM_LAB && !kw.on) {                 /* the SOUND LAB: WOBBLE */
+        any = 1u;
+        kid_lab_turn(3, s);
+    } else if (s != 0 && !kw.on) {
         any = 1u;
         kid.wiggle = (uint8_t)clamp(kid.wiggle + s, 0, 8);
+        kid_lab_hand();
         kid_knobs();
         kid_hint(KH_WIGGLE);
     }
@@ -3142,6 +3187,7 @@ static void kid_leds(void)
     led_put(nl, panel.btn[B_ARP], kid.arp && !kw.on);
     led_put(nl, panel.btn[B_SEQ], (kid.mode == KM_FOLLOW || kid.mode == KM_CHORDS) && !kw.on);   /* (SEQ picks the song or
                                                   * the lesson there: lit, so it is easy to find; u/jrej) */
+    led_put(nl, panel.btn[B_HOME], kl.before && !kw.on && (fm1_ms / 300u) & 1u);   /* (the SOUND LAB: BEFORE plays) */
     led_put(nl, panel.btn[B_SAVE], kw.on);        /* (WRITE: SAVE lit) */
     if (kid.mode == KM_HILO && !kw.on && kid.h_state == HS_WAIT && (fm1_ms / 300u) & 1u) {   /* HIGH OR LOW: the */
         led_put(nl, panel.btn[B_OCTDN], 1);                                                 /* answers, blinking */
@@ -3395,6 +3441,9 @@ static void kid_moves(uint32_t now, int32_t *s, int32_t *h)
         *h = (int32_t)KID_GROUND - 4;
 }
 
+static int kw_in_box(int32_t x, int32_t y, int32_t x0, int32_t y0, int32_t x1, int32_t y1, int32_t r);
+#include "kid_lab_ui.c"                        /* the SOUND LAB: the friend's glow and shape, the four cards */
+
 static void kid_frame_setup(uint32_t now)
 {
     static const uint16_t DAY_T = RGB(110, 196, 255), DAY_B = RGB(206, 238, 255);
@@ -3408,7 +3457,7 @@ static void kid_frame_setup(uint32_t now)
     uint16_t db = kid.scene >= KS_SEA ? SKY_B[ns] : kid.scene == KS_DESERT ? RGB(255, 222, 150) : kid.scene == KS_SNOW ? RGB(236, 242, 252) : DAY_B;
     uint16_t top = kid_mix(dt, NIGHT_T, kid.night * 32u), bot = kid_mix(db, NIGHT_B, kid.night * 32u);   /* (the desert:
                                                   * a sunset sky; snow: a pale one) */
-    const uint16_t *pal = kid_pal(kid_art(kid.fr));
+    const uint16_t *pal = kid_lab_pal(kid_pal(kid_art(kid.fr)));
     kid_inst_t tmp[6];
     kf.t = now;
     kf.ph = now / 45u;
@@ -3436,6 +3485,7 @@ static void kid_frame_setup(uint32_t now)
         s = s * 4 / 3 > KID_MAXS ? KID_MAXS : s * 4 / 3;
     h = (fx >> KX_SLEEPY) & 1u ? s * 3 / 4 : s;
     kid_moves(now, &s, &h);
+    kid_lab_size(&s, &h);                                         /* (the SOUND LAB's SHAPE) */
     if ((fx >> KX_HICCUP) & 1u)
         jx = (now / 45u) & 1u ? 3 : -3;
     if ((fx >> KX_BUZZ) & 1u)
@@ -3520,6 +3570,7 @@ static void kid_frame_setup(uint32_t now)
         kf.nt_k[kf.nt_n] = KN_STAR;
         kf.nt_c[kf.nt_n++] = RGB(255, 210, 40);
     }
+    kid_lab_frame(now);
 }
 
 /* the band's content for this frame; returns its signature (a change redraws it) */
@@ -3815,7 +3866,9 @@ static uint32_t kid_band_setup(uint32_t now)
 {
     uint32_t sig, len, w;
     int vol = (kid.hint == KH_VOLUME || kid.hint == KH_LOOK || kid.hint == KH_NOTES || kid.hint == KH_STAFF || kid.hint == KH_KEY || kid.hint == KH_HAT || kid.hint == KH_STARS || kid.hint == KH_NEWHAT ||
-               kid.hint == KH_NEWFRIEND || kid.hint == KH_NEWSKY || kid.hint == KH_ABOUT) && now - kid.hint_ms < 1500u;     /* (the grown-ups' VOLUME comes before all) */
+               kid.hint == KH_NEWFRIEND || kid.hint == KH_NEWSKY || kid.hint == KH_ABOUT ||
+               (kid.hint >= KH_BRIGHT && (int32_t)(kid.hint_ms - kid.hop_ms) >= 0)) && now - kid.hint_ms < 1500u;     /* (the grown-ups' VOLUME comes before all; a
+                                                  * SOUND LAB knob before the letter of a key held while it turns) */
     int hint = kid.hint != KH_NONE && now - kid.hint_ms < 1500u;
     kf.meter = -1;
     kf.ol = 2;
@@ -3867,7 +3920,8 @@ static uint32_t kid_band_setup(uint32_t now)
         sig = 0x400u | kid.fxk;
     } else if (kid.hint != KH_NONE && now - kid.hint_ms < 1500u) {
         static const char *const WORD[] = {"", "", "DAY", "ECHO", "WIGGLE", "", "", "SPARKLE", "", "VOLUME", "", "", "", "", "STARS",
-                                           "NEW HAT!", "NEW FRIEND!", "NEW SKY!", "", "", ""};
+                                           "NEW HAT!", "NEW FRIEND!", "NEW SKY!", "", "", "", "",
+                                           "", "", "SPARKLE", "WOBBLE", "BEFORE", "AFTER"};
         static char key_word[16];
         int32_t v = 0;
         kf.band = KB_HINT;
@@ -3877,6 +3931,11 @@ static uint32_t kid_band_setup(uint32_t now)
         case KH_NIGHT: kf.txt = kid.night >= 5u ? "NIGHT" : kid.night >= 3u ? "SUNSET" : "DAY"; v = kid.night; break;
         case KH_ECHO: v = kid.echo; break;
         case KH_WIGGLE: v = KID_WIG; break;
+        case KH_BRIGHT: kf.txt = kl.bright < 0 ? "DARK" : "BRIGHT"; v = kl.bright + 4; break;
+        case KH_SHAPE: kf.txt = kl.shape < 0 ? "SHORT" : kl.shape > 0 ? "LONG" : "SHAPE"; v = kl.shape + 4; break;
+        case KH_TWINKLE: v = kid.echo; break;
+        case KH_WOBBLE: v = kid.wiggle; break;
+        case KH_BEFORE: case KH_AFTER: v = -1; break;   /* (no dots: in the middle, kid_band_icon) */
         case KH_SPEED:
             v = (song.g[G_BPM] - 60) / 15;
             kf.txt = song.g[G_BPM] < 100 ? "SLOW" : song.g[G_BPM] > 135 ? "FAST" : "WALK";
@@ -4034,6 +4093,9 @@ static uint32_t kid_band_icon(uint32_t sig)
         pic = (int32_t)kid_song_pic(kid.f_song);
         if (!kf.bt2.sc)
             kf.bt.y = (int16_t)(KID_BAND_Y + (56 - 7 * kf.bt.sc) / 2 + 2);
+    } else if (kf.band == KB_HINT && (kid.hint == KH_BEFORE || kid.hint == KH_AFTER)) {
+        m = KM_LAB;
+        kf.bt.y = (int16_t)(KID_BAND_Y + (56 - 7 * kf.bt.sc) / 2 + 2);
     } else if (kf.band == KB_HINT && kid.hint == KH_CHORD) {      /* (no dots under it: the word in the middle) */
         m = kid.mode;
         kf.bt.y = (int16_t)(KID_BAND_Y + (56 - 7 * kf.bt.sc) / 2 + 2);
@@ -4873,6 +4935,8 @@ static int32_t kid_notes_px(int32_t x, int32_t y)
     return -1;
 }
 
+static uint16_t kid_sky_px(int32_t x, int32_t y);
+
 static uint16_t kid_pic_px(int32_t x, int32_t y)
 {
     int32_t c;
@@ -4884,6 +4948,12 @@ static uint16_t kid_pic_px(int32_t x, int32_t y)
         return c == 1 ? KID_WHITE : KID_INK;
     if ((c = kid_friends_px(x, y)) >= 0)
         return (uint16_t)c;
+    return klf.rx ? kid_lab_glow(kid_sky_px(x, y), x, y) : kid_sky_px(x, y);
+}
+
+static uint16_t kid_sky_px(int32_t x, int32_t y)                 /* what is behind the friends */
+{
+    int32_t c;
     if (kid.scene >= KS_SEA) {                                    /* (no sun: underwater, in the rain, a night sky) */
     } else if (kid.night >= 3u || kid.scene == KS_RAINBOW || kid.scene == KS_FLOWERS) {   /* the sun or the moon */
         int32_t dx = x - 206, dy = y - 32, d = dx * dx + dy * dy;
@@ -4917,6 +4987,7 @@ static uint32_t kid_staff_setup(uint32_t now)
     uint32_t i, j, sig = 7, pos;
     kf.card = 0;
     kf.rhythm = 0;
+    klf.cards = 0;
     if (kid.help_ms && ((int32_t)(now - kid.help_ms) >= (int32_t)KID_HELP_MS || (int32_t)(kid.key_ms - kid.help_ms) > 0))
         kid.help_ms = 0;                                  /* (the card goes after a while, or at the first key; signed:
                                                            * a frame's now can be a moment before the turn) */
@@ -4935,6 +5006,10 @@ static uint32_t kid_staff_setup(uint32_t now)
         }
         kf.card_y = (int16_t)(KID_ST_Y0 + (KID_ST_Y1 - KID_ST_Y0 - ((int32_t)kf.card_n * 18 - 4)) / 2);
         return 0xCA4D0000u + kid.mode + (kid_art(kid.fr) << 4);   /* (another friend: its colour) */
+    }
+    if (kid.mode == KM_LAB && !kw.on) {                   /* the SOUND LAB: its four cards, no staff */
+        kf.staff = 0;
+        return kid_lab_cards(now);
     }
     if (kid.mode == KM_ECHO && !kw.on) {                  /* ECHO BEAT: its rhythm, written (whatever the STAFF) */
         const char *r = KID_RHYTHM[kid.e_rhythm % KID_NRHYTHMS];
@@ -5127,6 +5202,9 @@ static uint16_t kid_staff_px(int32_t x, int32_t y)
 
 static inline uint16_t kid_view_px(int32_t x, int32_t y)             /* the picture, and the staff over it */
 {
+    int32_t c;
+    if (klf.cards && y < KL_Y0 + KL_H && (c = kid_lab_px(x, y)) >= 0)
+        return (uint16_t)c;
     if (kf.staff && x >= KID_ST_X0 && x < KID_ST_X1 && y >= KID_ST_Y0 && y < KID_ST_Y1)
         return kid_staff_px(x, y);
     return kid_pic_px(x, y);
@@ -5396,6 +5474,13 @@ static void kid_draw(void)
         sig = sig * 31u + (uint32_t)in->x * 7u + (uint32_t)in->y * 131u + (uint32_t)in->w * 3u + (uint32_t)in->h
               + (uint32_t)in->flip * 977u + (uint32_t)(in->pal == kf.ice) * 1931u;
     }
+    if (klf.rx) {                                                 /* (the SOUND LAB's glow) */
+        x0 = klf.cx - klf.rx < x0 ? klf.cx - klf.rx : x0;
+        x1 = klf.cx + klf.rx > x1 ? klf.cx + klf.rx : x1;
+        y0 = klf.cy - klf.ry < y0 ? klf.cy - klf.ry : y0;
+        y1 = klf.cy + klf.ry > y1 ? klf.cy + klf.ry : y1;
+    }
+    sig = sig * 31u + (uint32_t)klf.rx + (uint32_t)(kl.bright + 4) * 17u;
     if (kf.zz_on) {                                               /* SLEEPY's Z: its area too (rising: every frame) */
         x0 = kf.zz.x - 4 < x0 ? kf.zz.x - 4 : x0;
         x1 = kf.zz.x + 26 > x1 ? kf.zz.x + 26 : x1;

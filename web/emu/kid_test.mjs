@@ -4,7 +4,7 @@
 // Checks: it is on from power-up (the hello, then the friend's name in the band), a key sounds and shows its letter in the bubble,
 // PRESETS changes the friend (the band), every friend sounds at about the same level, MASTER is capped, PLAY starts
 // the beat, the top row's tapped effects (and that a key after the tap still sounds), the staff, the grown-ups' VOLUME and the limiter,
-// 21 beats on SEQ, REC's skies, and HOME + SAVE held 3 s leaves for the full Felucca. With OUT_DIR, a screenshot of each step (.ppm).
+// the SOUND LAB, 21 beats on SEQ, REC's skies, and HOME + SAVE held 3 s leaves for the full Felucca. With OUT_DIR, a screenshot of each step (.ppm).
 import fs from "fs";
 
 const wasmPath = process.argv[2] || "build/emu/felucca.wasm", outDir = process.argv[3];
@@ -1306,6 +1306,121 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   check(`RELEASE: HOME held 1 s: "${shown}" (RELEASES.md: ${rel[1]} · ${rel[2]}) and its friend (${plain} -> ${pic} colours), then "${after}"`,
         shown === rel[1] && pic > plain + 3 && after !== shown);
   check(`..OCT- while it shows: VOLUME at once ("${stepped}")`, stepped !== shown && stepped === after);
+}
+
+// the SOUND LAB (kid_lab.c): ALGORITHM a step left of 1 FRIEND; KNOB 1 to 4 are BRIGHT, SHAPE, SPARKLE and WOBBLE, the
+// friend changes with its sound, keeps its settings, and HOME plays its own sound (BEFORE) and the child's (AFTER)
+{
+  const lab = () => { const v = ex.web_kid_lab(); return { bright: (v & 15) - 4, shape: ((v >> 4) & 15) - 4, sparkle: (v >> 8) & 15, wobble: (v >> 12) & 15, on: (v >> 16) & 1, before: (v >> 17) & 1, glow: v >>> 20 }; };
+  const set = () => { const l = lab(); return [l.bright, l.shape, l.sparkle, l.wobble].join(); };
+  const box = () => { const v = ex.web_kid_box(); return { h: (v >> 8) & 255, w: (v >> 16) & 255, wig: v >>> 24 }; };
+  const turn = (r, d) => { ex.web_enc(r, d); render(150); };
+  const tap = (b) => { ex.web_buttons(1 << b); render(80); ex.web_buttons(0); render(150); };
+  const params = () => Array.from({ length: 128 }, (_, i) => ex.web_kid_param(i)).join();
+  const play = (ms = 400, after = 900) => {                                      // a key: its peak, brightness (Hz) and length (ms)
+    const x = [];
+    const take = (t) => { for (let k = 0; k < Math.round(t * 44.1); k += 128) { ex.web_render(128); x.push(...new Float32Array(mem.buffer, ex.web_out_l(), 128)); } };
+    render(1500); ex.web_keys(1 << 12); take(ms); ex.web_keys(0); take(after);
+    let d = 0, e = 0, pk = 0, last = 0;
+    for (let i = 1; i < x.length; i++) { d += (x[i] - x[i - 1]) ** 2; e += x[i] ** 2; pk = Math.max(pk, Math.abs(x[i])); }
+    x.forEach((v, i) => { if (Math.abs(v) > pk * 0.1) last = i; });
+    return { hz: Math.round(Math.sqrt(d / e) * 44100 / 2 / Math.PI), pk, ms: Math.round(last / 44.1) };
+  };
+  for (let i = 0; i < 12; i++) turn(EN.ALGO, -1);
+  turn(EN.ALGO, 1);                                                             // 1 FRIEND
+  ex.web_kid_friend_set(0); render(300);
+  turn(EN.K3, -8); turn(EN.K4, -8); turn(EN.K1, 0);
+  ex.web_kid_friend_set(50); render(300);                                       // ELEPHANT: a sound that holds
+  check("SOUND LAB: not on in 1 FRIEND", !lab().on && set() === "0,0,0,0");
+  const own = params(), plain = play(), b0 = box();
+  turn(EN.ALGO, -1);
+  shot("lab");
+  check("SOUND LAB: ALGORITHM a step left, its card", lab().on && ex.web_kid_card() !== 0);
+  check("..opening it changes nothing in the sound", params() === own);
+  turn(EN.K1, 4);
+  check(`BRIGHT: the friend glows, the card makes way (glow ${lab().glow} px)`, lab().bright === 4 && lab().glow > 0 && ex.web_kid_card() === 0);
+  const bright = play();
+  shot("lab_bright");
+  turn(EN.K1, -8);
+  const dark = play();
+  check(`..and the sound is brighter, or darker (${dark.hz} < ${plain.hz} < ${bright.hz} Hz), no glow`, dark.hz < plain.hz && plain.hz < bright.hz && !lab().glow);
+  turn(EN.K1, 4); turn(EN.K2, 4); render(400);
+  const bl = box(), long = play();
+  turn(EN.K2, -8); render(400);
+  const bs = box(), short = play();
+  shot("lab_short");
+  check(`SHAPE: long is tall, short is squat (${bl.w}x${bl.h}, ${bs.w}x${bs.h}, was ${b0.w}x${b0.h})`, bl.h > b0.h + 15 && bl.w < b0.w && bs.h < b0.h - 15 && bs.w > b0.w);
+  check(`..and so is the sound (${short.ms} < ${plain.ms} < ${long.ms} ms)`, short.ms < plain.ms - 80 && long.ms > plain.ms + 100);
+  turn(EN.K2, 4);
+  check("..back in the middle: the friend's own sound again", params() === own && set() === "0,0,0,0");
+  turn(EN.K4, 8); render(200);
+  check("WOBBLE: the friend wiggles", lab().wobble === 8 && box().wig > 0);
+  turn(EN.K4, -5); turn(EN.K3, 6); turn(EN.K1, 2); turn(EN.K2, -1);
+  shot("lab_all");
+  const mine = set(), hers = params();
+  check(`four settings (${mine})`, mine === "2,-1,6,3" && hers !== own);
+  tap(B.HOME);
+  check("HOME: BEFORE, the friend's own sound", lab().before && params() === own && ex.web_kid_friend() === 50);
+  tap(B.HOME);
+  check("HOME again: AFTER, the child's", !lab().before && set() === mine && params() === hers && ex.web_kid_friend() === 50);
+  turn(EN.PRESETS, 1);
+  check("the next friend has its own sound", set() === "0,0,0,0" && ex.web_kid_friend() === 51);
+  turn(EN.PRESETS, -1);
+  check("back: the friend kept its settings", set() === mine && params() === hers);
+  turn(EN.ALGO, 1);
+  check("in 1 FRIEND too", !lab().on && set() === mine && params() === hers);
+  turn(EN.K3, -2);
+  check("KNOB 3 there turns the friend's own SPARKLE", lab().sparkle === 4);
+  turn(EN.K3, 2);
+  turn(EN.PRESETS, 1);
+  check("another friend there: no settings, no echo", set() === "0,0,0,0");
+  turn(EN.PRESETS, -1);
+  tap(B.SAVE);
+  const w1 = params();
+  tap(B.SAVE);
+  turn(EN.ALGO, -1); tap(B.HOME); tap(B.SAVE);                                  // (the same with BEFORE on)
+  const w0 = params();
+  tap(B.SAVE); tap(B.HOME); turn(EN.ALGO, 1);
+  check("WRITE: the friends' own sounds, whatever the lab did", w1 === w0);
+  check("..and out of WRITE: the child's again", set() === mine && params() === hers);
+  // every friend: BRIGHT and SHAPE change its sound, and with everything up it is no louder than the ceiling lets a plain one be
+  turn(EN.ALGO, -1);
+  const still = [], top = [];                                                   // (top: its engine's brightness is up already, so
+                                                                                //  fx.c's fx_tone alone brightens it: by ear)
+  let loud = 0;
+  for (let f = 0; f < NFP; f++) {
+    ex.web_kid_friend_set(f); ex.web_enc(EN.K1, 0); render(20);
+    const p0 = params();
+    ex.web_enc(EN.K1, 4); render(20);
+    const p1 = params();
+    ex.web_enc(EN.K2, 4); render(20);
+    if (p0 === p1 && f !== 50) top.push(f);
+    if (p1 === params()) still.push(f);
+    ex.web_enc(EN.K3, 8); ex.web_enc(EN.K4, 8); render(20);
+    if (f % 6 === 0) { peak = 0; ex.web_keys((1 << 7) | (1 << 11) | (1 << 14)); render(350); ex.web_keys(0); render(60); loud = Math.max(loud, peak); }
+  }
+  for (const f of top) {
+    ex.web_kid_friend_set(f); render(20);
+    for (const k of [EN.K1, EN.K2]) ex.web_enc(k, -4);
+    for (const k of [EN.K3, EN.K4]) ex.web_enc(k, -8);
+    const a = play(200, 100).hz;
+    ex.web_enc(EN.K1, 4);
+    const b = play(200, 100).hz;
+    if (b < a * 1.03) still.push(`${f} (${a}, ${b} Hz)`);
+  }
+  check(`BRIGHT and SHAPE turn every friend's sound (${still.length ? "not " + still.join() : "all " + NFP})`, still.length === 0);
+  const master = 0.5;                                                           // (VOLUME 6 or less: MASTER at half at most)
+  check(`..everything up, a chord: held by the limiter (peak ${loud.toFixed(2)})`, loud < master);
+  ex.web_buttons(1 << B.HOME); render(1300);
+  const kept = set();
+  ex.web_enc(EN.K1, 1); render(100); ex.web_buttons(0); render(300);
+  check("HOME held 1 s, then KNOB 1: still the grown-ups' STAFF", set() === kept);
+  for (let f = 0; f < NFP; f++) { ex.web_kid_friend_set(f); render(15); for (const r of [EN.K1, EN.K2]) ex.web_enc(r, -4); for (const r of [EN.K3, EN.K4]) ex.web_enc(r, -8); render(20); }
+  ex.web_kid_friend_set(50); render(50);
+  turn(EN.K1, -lab().bright); turn(EN.K2, -lab().shape); turn(EN.K3, -8); turn(EN.K4, -8);
+  turn(EN.ALGO, 1);
+  ex.web_kid_friend_set(0); render(300);
+  check("all back: DUCKY as it came", set() === "0,0,0,0" && !lab().on);
 }
 
 for (const r of [EN.K1, EN.K2, EN.K3, EN.K4, EN.ALGO, EN.SELECT]) { ex.web_enc(r, 3); render(200); }

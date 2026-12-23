@@ -13,7 +13,7 @@ at the next power-on.
 | --- | --- |
 | Keys | Play the friend's sound. The note's letter shows big in the band at the bottom, in its own color, and the friend hops. A music staff drops in at the top and writes the note (see below). |
 | PRESETS | Next or previous friend (103 of them, and a secret one; each with its own picture, sound, home sky and favorite beat). |
-| ALGORITHM | How the keys play, one step per turn (below): 1 FRIEND, 3 FRIENDS, STRUM, ACCORDION, GUESS, FOLLOW, CHORDS, COPY ME, ECHO BEAT, HIGH OR LOW. |
+| ALGORITHM | How the keys play, one step per turn (below): 1 FRIEND, 3 FRIENDS, STRUM, ACCORDION, GUESS, FOLLOW, CHORDS, COPY ME, ECHO BEAT, HIGH OR LOW. One step left of 1 FRIEND: SOUND LAB. |
 | SELECT | The beat slower or faster (SLOW, WALK, FAST). |
 | KNOB 1 | Big and small. Low notes make a big friend, high notes a small one. OCT- and OCT+ do the same. |
 | KNOB 2 | Day to night. The sky darkens, the sun sets, the moon comes out, and the sound gets softer and darker. |
@@ -47,6 +47,7 @@ at the next power-on.
 
 | Setting | What the keys do |
 | --- | --- |
+| SOUND LAB | One step left of 1 FRIEND. Each key plays its note, and the knobs shape the friend's sound ([below](#sound-lab)). |
 | 1 FRIEND | Each key plays its note. |
 | 3 FRIENDS | Each key plays the major chord built on it, black keys too, and three friends sing. D plays D major (D, F#, A), C# plays C# major. Not every chord is in key, and that's the fun: some pairs sound like magic (C, then A#, then C, or C then E), and finding them is the game. The band shows the chord: its letters in their colors and its name. Friends whose sound is one note at a time (a lead or a bass, like VACUUM or T-REX) sing the whole chord here, and in STRUM and ACCORDION too; in 1 FRIEND they keep their one-note slide. |
 | STRUM | Like an Omnichord (an idea from u/veecheech, after dxsloop's arp mode). A black key picks a chord, the one on the white key just below it: F#: F, G#: G, A#: A minor, C#: C, D#: D minor (C to begin with), and plays its root low. The white keys, left to right, play that chord's notes upward, so a hand drawn across them strums it. The band shows the chord. (Not with the drum friends, whose keys are drums.) |
@@ -58,7 +59,7 @@ at the next power-on.
 | ECHO BEAT | A rhythm game, from Rainbow Wave. The friend plays a rhythm on G (its key lit, the band says LISTEN) and writes it on the staff as it plays: quarters, eighths (two together beamed, one alone flagged) and dotted quarters, the note sounding in orange. Then YOUR TURN: the child taps it back on any key, at any speed. What counts is the spacing of the taps against each other, each within about a third, and each one tapped turns green on the staff. Two right in a row and harder rhythms join in, three wrong and an easier one. PLAY hears it again. The card shows for 3 seconds first, then makes way for the staff. |
 | HIGH OR LOW | An ear game, from Rainbow Wave. Two notes play, then OCT+ and OCT- blink: OCT+ if the second was higher, OCT- if lower. An octave apart at first, closer as three in a row come right, down to a half step; two wrong and a step easier. No key lights while the notes play, so the keys never give the answer away, until a miss: then the same two play again with their keys lit. PLAY hears them again. OCT+ and OCT- don't change the friend's size here. |
 
-Each setting has a picture, for children who do not read yet: a smiling face, three singing friends, a harp, an accordion, a
+Each setting has a picture, for children who do not read yet: a flask (SOUND LAB), a smiling face, three singing friends, a harp, an accordion, a
 speech bubble with a note and a question mark, piano keys with one lit, and two bubbles trading notes. It shows beside the setting's name when ALGORITHM turns,
 and stays at the left of the band while any setting but 1 FRIEND is on.
 
@@ -74,6 +75,26 @@ SEVEN, DIM, SUS), whatever their order (u/nutty_cartoon). GUESS and FOLLOW keep 
 A win has a sound too: when GUESS is right, a COPY ME round is played back, a FOLLOW song or a CHORDS lesson is finished, the
 friend plays a little cheer up the C chord (two notes for a small win, four for a whole song, lesson or STAR!). A new friend (a
 surprise from HOME) or a new sky (REC) gets the small one. The drum, bass and noise friends stay quiet, as their notes are no tune.
+
+## SOUND LAB
+
+ALGORITHM one step left of 1 FRIEND. Four small cards over the picture show the four settings, and the friend changes with
+its sound:
+
+| Control | The sound | The friend |
+| --- | --- | --- |
+| KNOB 1 | BRIGHT: duller or brighter. The middle is the friend's own sound. | Goes dark, or glows |
+| KNOB 2 | SHAPE: a short pluck, or a long note that comes in and goes out slowly. The middle is its own. | Squashes flat, or stretches tall |
+| KNOB 3 | SPARKLE: echo, as KNOB 3 always is | Copies follow it, and stars twinkle round it |
+| KNOB 4 | WOBBLE: the pitch wobbles, as KNOB 4 always does, and the tone too | Wiggles |
+| HOME | BEFORE: the friend's own sound (HOME blinks). Again, AFTER: the changed one. With nothing changed, a surprise friend. | |
+
+Every friend keeps its settings until the FM-1 is switched off, and in all of ALGORITHM's modes. WRITE's songs play the
+friends' own sounds. OCT- and OCT+ still make the friend big and small; the staff makes way for the cards.
+
+How it works: `firmware/src/kid_lab.c` is the sound and `kid_lab_ui.c` the picture. BRIGHT turns each engine's own brightness
+(`KL_TONE`), and a small tone control on the friend's track (`fx.c` `tone_track`) does the rest, so a plain sine answers it as
+well. SHAPE moves the envelope; FM6 has envelopes of its own, which `fm6_shape` scales. It takes about 300 bytes of memory.
 
 ## Stars and secrets
 
