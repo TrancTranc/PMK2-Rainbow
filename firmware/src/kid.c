@@ -539,6 +539,7 @@ static const char *const KID_HELP[KM_COUNT] = {
     "BLACK KEYS PICK\nWHITE KEYS ADD\nPLAY STARTS IT",
     "TURN ALL KNOBS\nTO MAKE ME\nSAVE KEEPS ME"};
 #define KID_HELP_MS 7000u
+#define KID_GAME() (kid.mode >= KM_GUESS && kid.mode <= KM_HILO && !kw.on)   /* GUESS .. HIGH OR LOW: the keys at OCT 0 */
 #define KID_LESSON_LEN 4u                /* CHORDS: chords a lesson (kid_lesson_chord), a bar each with the beat */
 static uint32_t kid_lesson_chord(uint32_t lesson, uint32_t i, uint32_t *root, char *name, uint32_t cap);
 _Static_assert(KID_ICON_N == KM_COUNT, "a picture for each of ALGORITHM's modes (tools/gen_kid_art.py ICONS)");
@@ -584,6 +585,7 @@ static struct {
     uint32_t h_ms, h_yes_ms, h_try_ms;
     uint32_t f_done_ms;
     uint8_t c_lesson, c_pos, c_ok, c_beat;   /* CHORDS: the lesson, its chord, played this bar, the bass is the lesson's */
+    uint8_t c_back;                     /* .. the beat PLAY put LOFI in place of, + 1 (0 none): back on leaving */
     uint32_t c_held, c_yes_ms;          /* .. the keys held when last looked, the last YES */
     int8_t oct;                         /* -2 .. 2: song.octave; the friend's size follows */
     int8_t stretch;                     /* STRETCH's height, % more (or less): eased toward the key's (kid_moves) */
@@ -1030,7 +1032,7 @@ static void kid_knobs(void)                       /* the knobs' state into the f
                                                   * four-note chord took four of the eight voices, and the chord
                                                   * lost its top notes; the bass line plays the root there) */
     }
-    song.octave = (kid.mode >= KM_GUESS && kid.mode != KM_LAB && kid.mode != KM_MAKE) || drum_track(t) ? 0 : kid.oct;   /* (GUESS, FOLLOW: the keys where the notes
+    song.octave = KID_GAME() || kid.mode == KM_GRID || drum_track(t) ? 0 : kid.oct;   /* (GUESS, FOLLOW: the keys where the notes
                                                   * are; a drum friend: each key always its drum, big or small) */
 }
 
@@ -1229,6 +1231,8 @@ static void kid_friend(uint32_t f)
     kid_lab_load();
     kid_sound();
     kid.scene = (uint8_t)kid_sky(kid.fr);
+    if (kid.c_back != KB_MINE + 1u)               /* (CHORDS: a new friend, its own beat on leaving) */
+        kid.c_back = 0;
     if (kid.beat != kid_snd(kid.fr)->beat && kid.beat != KB_MINE) {   /* (MY BEAT stays on) */
         kid.beat = kid_snd(kid.fr)->beat;
         kid_beat_load();
@@ -1416,9 +1420,11 @@ static void kid_hint(uint32_t h)
 static void kid_size(int32_t d)
 {
     int32_t o = clamp(kid.oct + d, -2, 2);
+    if (KID_GAME())                               /* (a game's keys stay put, and it leaves the octave as it was) */
+        return;
     if (o != kid.oct) {
         kid.oct = (int8_t)o;
-        song.octave = kid.oct;
+        kid_knobs();                              /* (song.octave: not a drum friend's) */
         kid.hop_ms = fm1_ms;
     }
     kid_hint(KH_SIZE);
@@ -2680,6 +2686,11 @@ static void kid_mode_set(uint32_t m)
     kid.c_pos = kid.c_ok = 0;
     kid.c_held = fm1_in.notes;
     kid.c_yes_ms = 0;
+    if (was == KM_CHORDS && kid.mode != KM_CHORDS && kid.c_back) {   /* (the child's own beat again) */
+        if (kid.beat == KB_LOFI)
+            kid.beat = (uint8_t)(kid.c_back - 1u);
+        kid.c_back = 0;
+    }
     if ((was == KM_CHORDS && kid.c_beat) || (kid.mode == KM_CHORDS && kid.beat == KB_LOFI && !kw.on))
         kid_beat_load();                                          /* (CHORDS' bass: the lesson's roots, or back) */
     if (kid.mode != KM_ACCORD && kid.arp > 1u)                    /* (SPARKLE ALL is ACCORDION's: elsewhere SPARKLE) */
@@ -2928,6 +2939,7 @@ static void kid_input(void)
                 transport_req = 2;
             } else {
                 if (kid.mode == KM_CHORDS && !kw.on && kid.beat != KB_LOFI) {   /* CHORDS: practice over the LOFI beat */
+                    kid.c_back = (uint8_t)(kid.beat + 1u);
                     kid.beat = KB_LOFI;
                     kid_beat_load();
                 }
@@ -3239,7 +3251,7 @@ static void kid_input(void)
     } else if (s != 0 && kid.mode == KM_LAB && !kw.on) {          /* the SOUND LAB: BRIGHT */
         any = 1u;
         kid_lab_turn(0, s);
-    } else if (s != 0 && !kw.on) {               /* two detents an octave: a small hand turns a lot */
+    } else if (s != 0 && !kw.on && !KID_GAME()) {   /* two detents an octave: a small hand turns a lot */
         any = 1u;
         kid.acc = (int8_t)clamp(kid.acc + s, -2, 2);
         if (kid.acc >= 2 || kid.acc <= -2) {
@@ -5279,11 +5291,11 @@ static uint32_t kid_staff_setup(uint32_t now)
         for (j = 0; j < e->n; j++)
             sig = sig * 31u + (uint8_t)e->step[j];
     }
-    kf.stl.s = MARK[clamp(kid.oct + 2, 0, 4)];
+    kf.stl.s = MARK[clamp(song.octave + 2, 0, 4)];
     kf.stl.sc = kf.stl.s ? 1 : 0;
     kf.stl.x = 31;
-    kf.stl.y = kid.oct < 0 ? 60 : 8;
-    return sig * 5u + (uint32_t)(kid.oct + 3);
+    kf.stl.y = song.octave < 0 ? 60 : 8;
+    return sig * 5u + (uint32_t)(song.octave + 3);
 }
 
 static int kid_staff_in(int32_t x, int32_t y, int32_t in, int32_t r)    /* in the panel, shrunk by in (corners: radius r) */

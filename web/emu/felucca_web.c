@@ -518,6 +518,7 @@ EXPORT uint32_t web_p_idx(uint32_t w) { static const uint8_t T[] = {P_E0, P_ATK,
 EXPORT void web_kid_set_level(uint32_t v) { trk[0].p[P_LEVEL] = (int16_t)v; }          /* (tools: leveling a friend) */
 EXPORT uint32_t web_kid_scene(void) { return kid.scene; }
 EXPORT uint32_t web_kid_beat(void) { return kid.beat; }
+EXPORT int32_t web_kid_oct(void) { return kid.oct * 16 + song.octave; }            /* (kid_test.mjs: the friend's octave, and the keys') */
 EXPORT uint32_t web_kid_wat(void) { return (uint32_t)kw_at(); }
 EXPORT uint32_t web_kid_wlen(void) { return kw_len(); }                               /* (kid_test.mjs: WRITE's loop, in columns) */
 EXPORT uint32_t web_kid_wnote(uint32_t c, uint32_t j) { return kw.note[c % KW_COLS][j & 1u]; }

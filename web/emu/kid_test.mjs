@@ -1698,6 +1698,43 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   check("..and the hat is still everyone's own", ex.web_kid_hat() === hat0);
 }
 
+// a game changes nothing outside it: OCT-, OCT+ and KNOB 1 in the games leave the octave as it was (Tyler's report), and
+// CHORDS' LOFI beat gives way to the one before it
+{
+  const tap = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); render(150); };
+  const turn = (r, n) => { for (let i = 0; i < Math.abs(n); i++) { ex.web_enc(r, Math.sign(n)); render(60); } };
+  const oct = () => ex.web_kid_oct();
+  ex.web_kid_friend_set(1); render(100);
+  for (let i = 0; i < 4 && oct(); i++) tap(oct() < 0 ? B.OCTUP : B.OCTDN);   // (from the middle)
+  turn(EN.ALGO, 3);                                                          // (ACCORDION, the last before the games)
+  const names = ["GUESS", "FOLLOW", "CHORDS", "COPY ME", "ECHO BEAT", "HIGH OR LOW"], bad = [];
+  for (const start of [0, 1]) {
+    if (start) tap(B.OCTUP);
+    const was = oct();
+    for (let g = 0; g < 6; g++) {
+      turn(EN.ALGO, 1 + g); render(1200);
+      for (const f of [() => { tap(B.OCTDN); tap(B.OCTDN); tap(B.OCTDN); }, () => turn(EN.K1, -4), () => turn(EN.K1, 3)]) {
+        f();
+        if (oct() !== start * 16) bad.push(`${names[g]} in it ${oct()}`);
+      }
+      turn(EN.ALGO, -1 - g);
+      if (oct() !== was || was !== start * 17) bad.push(`${names[g]} after ${oct()}`);
+    }
+  }
+  check(`the games leave the octave as it was, and play at their own (${bad.join(", ") || "all six"})`, !bad.length);
+  tap(B.OCTDN);
+  check("..and out of them OCT- still works", oct() === 0);
+  ex.web_kid_friend_set(33); render(60);
+  tap(B.SEQ); tap(B.SEQ);
+  const beat = ex.web_kid_beat();
+  turn(EN.ALGO, 3); tap(B.PLAY); render(400);
+  const lofi = ex.web_kid_beat();
+  tap(B.PLAY); render(200); turn(EN.ALGO, -3);
+  check(`CHORDS plays LOFI, and the beat before it is back after (${beat}, ${lofi}, ${ex.web_kid_beat()})`,
+        lofi === 11 && beat !== 11 && ex.web_kid_beat() === beat);
+  turn(EN.ALGO, -3); ex.web_kid_friend_set(0); render(100);
+}
+
 for (const r of [EN.K1, EN.K2, EN.K3, EN.K4, EN.ALGO, EN.SELECT]) { ex.web_enc(r, 3); render(200); }
 for (const b of [B.FX, B.SCL, B.ENV, B.LFO, B.EDIT, B.GLO, B.ARP, B.SEQ, B.REC, B.HOME]) { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); render(300); }
 shot("knobs");
