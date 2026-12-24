@@ -2378,8 +2378,24 @@ def icon_make():                                                 # MY FRIEND: a 
     return p.done()
 
 
+def icon_write():                                                # WRITE, and the menu's SONG: two notes joined
+    p = Pic()
+    p.ell(11, 37, 8, 6, "yellow"); p.ell(34, 32, 8, 6, "yellow")
+    p.poly([(15, 9), (42, 4), (42, 12), (15, 17)], "yellow")
+    p.rect(15, 10, 19, 37, "yellow"); p.rect(38, 6, 42, 32, "yellow")
+    return p.done()
+
+
+def icon_gift():                                                 # the menu's SURPRISE: a present
+    p = Pic()
+    p.rect(6, 20, 42, 44, "hpink"); p.rect(3, 13, 45, 21, "pink")
+    p.rect(20, 13, 28, 44, "gold")
+    p.ell(16, 8, 7, 5, "gold"); p.ell(32, 8, 7, 5, "gold"); p.ell(16, 8, 3, 2, "hpink"); p.ell(32, 8, 3, 2, "hpink")
+    return p.done()
+
+
 ICONS = [icon_one, icon_choir, icon_strum, icon_accordion, icon_guess, icon_follow, icon_chords, icon_copy, icon_echo,
-         icon_hilo, icon_lab, icon_grid, icon_make]
+         icon_hilo, icon_lab, icon_grid, icon_make, icon_write, icon_gift]
 
 
 # order = the firmware's (kid.c KID_SOUND)

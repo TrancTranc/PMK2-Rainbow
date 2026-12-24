@@ -13,7 +13,7 @@ at the next power-on.
 | --- | --- |
 | Keys | Play the friend's sound. The note's letter shows big in the band at the bottom, in its own color, and the friend hops. A music staff drops in at the top and writes the note (see below). |
 | PRESETS | Next or previous friend (103 of them, and a secret one; each with its own picture, sound, home sky and favorite beat). The ones the child made in MY FRIEND come one step left of DUCKY. |
-| ALGORITHM | How the keys play, one step per turn (below): 1 FRIEND, 3 FRIENDS, STRUM, ACCORDION, GUESS, FOLLOW, CHORDS, COPY ME, ECHO BEAT, HIGH OR LOW. One step left of 1 FRIEND: SOUND LAB. Two: MY BEAT. Three: MY FRIEND. |
+| ALGORITHM | How the keys play, one step per turn, inside the place HOME's menu went to ([below](#the-menu)). PLAY has MY FRIEND, SOUND LAB, 1 FRIEND, 3 FRIENDS, STRUM and ACCORDION. GAMES has GUESS, FOLLOW, CHORDS, COPY ME, ECHO BEAT and HIGH OR LOW. SONG has MY BEAT and WRITE. |
 | SELECT | The beat slower or faster (SLOW, WALK, FAST). |
 | KNOB 1 | Big and small. Low notes make a big friend, high notes a small one. OCT- and OCT+ do the same. In the games (GUESS to HIGH OR LOW) none of them change it, and it is as you left it when you come out. |
 | KNOB 2 | Day to night. The sky darkens, the sun sets, the moon comes out, and the sound gets softer and darker. |
@@ -29,8 +29,8 @@ at the next power-on.
 | PLAY | Starts and stops the beat: drums and a bass line that is always in key, so anything played fits. The friend dances. |
 | SEQ | The next beat (21): DANCE, MARCH, SPOOKY, ROCK, DISCO, HIP HOP, TRAIN, SAMBA, REGGAE, LULLABY, HOEDOWN, LOFI, ACID, POLKA, BOSSA, FUNK, SKA, TRAP, SALSA, SHUFFLE, BREAK (Felucca's own drum loop, played back as it was made, at 120 BPM). Then MY BEAT, once the child has made one. |
 | ARP | Sparkle: a held key plays up and down by itself. In ACCORDION it has three settings, one a press: SPARKLE TUNE (the white keys sparkle while the black keys' chords hold steady), SPARKLE ALL (the chords sparkle too) and off. |
-| REC | The next sky (rainbow, stars, hearts, bubbles, flowers, confetti, clouds, snow, autumn leaves, desert, the street, under the sea, rain, fireworks, and the secret northern lights), with confetti. |
-| HOME | A surprise friend, with confetti. Held for 1 second it opens the grown-ups' VOLUME instead (below). |
+| REC | In SOUND LAB, MY FRIEND, MY BEAT and WRITE it does something else (see each). Everywhere else, the next sky (rainbow, stars, hearts, bubbles, flowers, confetti, clouds, snow, autumn leaves, desert, the street, under the sea, rain, fireworks, and the secret northern lights), with confetti. |
+| HOME | The menu: PLAY, GAMES, SONG or a SURPRISE friend ([below](#the-menu)). Held for 1 second it opens the grown-ups' VOLUME instead (below). |
 | SAVE | WRITE: write your own song (below). SAVE again goes back to playing. |
 | HOME held 1 s, then OCT- / OCT+ | The grown-ups' VOLUME: the most the MASTER knob can give (below). |
 | HOME held 1 s, then ALGORITHM | The grown-ups' NAME: the name the hello greets (below). |
@@ -43,13 +43,33 @@ at the next power-on.
 | HOME held 1 s, then SELECT | The grown-ups' KEY: each detent moves the whole toy a half step (KEY C, KEY C#, KEY D .. KEY B). The friend, the beat's bass line, the chords, the songs in FOLLOW and the cheers all move together, like a capo on a guitar, so the white keys still always fit. The letters, colours and staff stay with the keys: in KEY D the red C key plays a D. Good for matching a child's singing voice, or a grown-up's guitar. C# to F go up, F# to B go down, so nothing moves more than half an octave. Drum friends stay as they are. Kept over power-off, in favorites.factory[13][14]. The full Felucca always plays in its own key. SELECT alone still sets the beat's speed. (On the SMK-37: not yet.) An idea from Josh. |
 | MASTER | Volume, up to the VOLUME the grown-ups chose (about half, unless changed). |
 
+## The menu
+
+Tap HOME and the screen asks WHERE TO, with three pictures and a present along the bottom. The keys C, D, E and F light up and
+pick one, in any octave. Or turn ALGORITHM, PRESETS or SELECT to one and press HOME or PLAY. No key makes a sound there. The menu
+opens on the place the child is in, so HOME twice changes nothing.
+
+| Key | Place | What's in it |
+| --- | --- | --- |
+| C | PLAY | MY FRIEND, SOUND LAB, 1 FRIEND, 3 FRIENDS, STRUM, ACCORDION |
+| D | GAMES | GUESS, FOLLOW, CHORDS, COPY ME, ECHO BEAT, HIGH OR LOW |
+| E | SONG | MY BEAT, WRITE |
+| F | SURPRISE | A surprise friend, with confetti |
+
+ALGORITHM stays inside a place, and shows its pictures in a strip at the top for 2 seconds. Each place opens where it was left,
+until the FM-1 is switched off. The beat stops when a game starts, since PLAY means "hear it again" in most of them. A game waits
+while the menu is open. SAVE is still the short way to WRITE and back. An idea from TrancTranc on GitHub.
+
+How it works: `firmware/src/kid_menu.c` is the menu and `kid_menu_ui.c` the picture. It takes 16 bytes of memory. Its words are
+English in the translated versions for now. On the SMK-37 it builds, but nobody has tried it there.
+
 ## ALGORITHM: how the keys play
 
 | Setting | What the keys do |
 | --- | --- |
-| MY FRIEND | Three steps left of 1 FRIEND. The child makes a friend and names it; the keys play it as it is made ([below](#my-friend)). |
-| MY BEAT | Two steps left of 1 FRIEND. The keys are a drum grid: the child's own beat ([below](#my-beat)). |
-| SOUND LAB | One step left of 1 FRIEND. Each key plays its note, and the knobs shape the friend's sound ([below](#sound-lab)). |
+| MY FRIEND | The child makes a friend and names it; the keys play it as it is made ([below](#my-friend)). |
+| MY BEAT | In SONG. The keys are a drum grid: the child's own beat ([below](#my-beat)). |
+| SOUND LAB | Each key plays its note, and the knobs shape the friend's sound ([below](#sound-lab)). |
 | 1 FRIEND | Each key plays its note. |
 | 3 FRIENDS | Each key plays the major chord built on it, black keys too, and three friends sing. D plays D major (D, F#, A), C# plays C# major. Not every chord is in key, and that's the fun: some pairs sound like magic (C, then A#, then C, or C then E), and finding them is the game. The band shows the chord: its letters in their colors and its name. Friends whose sound is one note at a time (a lead or a bass, like VACUUM or T-REX) sing the whole chord here, and in STRUM and ACCORDION too; in 1 FRIEND they keep their one-note slide. |
 | STRUM | Like an Omnichord (an idea from u/veecheech, after dxsloop's arp mode). A black key picks a chord, the one on the white key just below it: F#: F, G#: G, A#: A minor, C#: C, D#: D minor (C to begin with), and plays its root low. The white keys, left to right, play that chord's notes upward, so a hand drawn across them strums it. The band shows the chord. (Not with the drum friends, whose keys are drums.) |
@@ -76,11 +96,11 @@ SEVEN, DIM, SUS), whatever their order (u/nutty_cartoon). GUESS and FOLLOW keep 
 
 A win has a sound too: when GUESS is right, a COPY ME round is played back, a FOLLOW song or a CHORDS lesson is finished, the
 friend plays a little cheer up the C chord (two notes for a small win, four for a whole song, lesson or STAR!). A new friend (a
-surprise from HOME) or a new sky (REC) gets the small one. The drum, bass and noise friends stay quiet, as their notes are no tune.
+SURPRISE from the menu) or a new sky (REC) gets the small one. The drum, bass and noise friends stay quiet, as their notes are no tune.
 
 ## SOUND LAB
 
-ALGORITHM one step left of 1 FRIEND. Four small cards over the picture show the four settings, and the friend changes with
+In PLAY, one step left of 1 FRIEND. Four small cards over the picture show the four settings, and the friend changes with
 its sound:
 
 | Control | The sound | The friend |
@@ -89,7 +109,7 @@ its sound:
 | KNOB 2 | SHAPE: a short pluck, or a long note that comes in and goes out slowly. The middle is its own. | Squashes flat, or stretches tall |
 | KNOB 3 | SPARKLE: echo, as KNOB 3 always is | Copies follow it, and stars twinkle round it |
 | KNOB 4 | WOBBLE: the pitch wobbles, as KNOB 4 always does, and the tone too | Wiggles |
-| HOME | BEFORE: the friend's own sound (HOME blinks). Again, AFTER: the changed one. With nothing changed, a surprise friend. | |
+| REC | BEFORE: the friend's own sound (REC blinks). Again, AFTER: the changed one. With nothing changed, the next sky. | |
 
 Every friend keeps its settings until the FM-1 is switched off, and in all of ALGORITHM's modes. WRITE's songs play the
 friends' own sounds. A friend the child made ([MY FRIEND](#my-friend)) keeps its settings for good, and in WRITE too. OCT- and OCT+ still make the friend big and small; the staff makes way for the cards.
@@ -100,7 +120,7 @@ well. SHAPE moves the envelope; FM6 has envelopes of its own, which `fm6_shape` 
 
 ## MY FRIEND
 
-ALGORITHM three steps left of 1 FRIEND: the child makes a friend, and the keys play it all the while. A new one starts with the
+In PLAY, two steps left of 1 FRIEND: the child makes a friend, and the keys play it all the while. A new one starts with the
 sound of the friend that was on, as the child left it in the SOUND LAB.
 
 | Control | What it changes |
@@ -111,9 +131,9 @@ sound of the friend that was on, as the child left it in the SOUND LAB.
 | KNOB 2 | The hat: the ten hats (and the STAR hat, once it is won), or none. |
 | KNOB 3 | The sky it lives in. |
 | KNOB 4 | The sound: the one it came with, then every sound the child made in the SOUND LAB (MY DUCKY, with a yellow dot on the card), then 16 friends' own. |
-| HOME | A surprise: all but the sound. HOME again brings the friend back as it was. |
+| REC | A surprise: all but the sound. REC again brings the friend back as it was. |
 | SAVE | Its name. Each key is a letter, A on the first key to Z, drawn on the keys on the screen; the last key takes one back. SAVE again keeps the friend, HOME goes back to making it. With no letters it is MY FRIEND. |
-| REC held 2 s | Starts another one. On a friend that is kept, it goes away; HOME, then SAVE, brings it back. |
+| REC held 2 s | Starts another one. On a friend that is kept, it goes away; REC, then SAVE, brings it back. |
 
 There is room for six. They are on PRESETS one step left of DUCKY, and they play in every setting, in the games and in WRITE. To
 change one, choose it and turn ALGORITHM to MY FRIEND. SAVE blinks while there is something to keep. A friend left without SAVE
@@ -132,7 +152,7 @@ for now. On the SMK-37 it builds, but nobody has tried it there.
 
 ## MY BEAT
 
-ALGORITHM two steps left of 1 FRIEND: a drum grid, for a beat of the child's own. Four drums with faces (a kick, a snare, a
+The first picture in SONG: a drum grid, for a beat of the child's own. Four drums with faces (a kick, a snare, a
 hi-hat and a clap), each with a row of 16 steps. The numbers over them count the beats, 1 2 3 4. A drum opens its mouth when it
 plays. It starts with a kick on every beat, so PLAY has something to play.
 
@@ -147,7 +167,7 @@ plays. It starts with a kick on every beat, so PLAY has something to play.
 | KNOB 3 | Echo. |
 | KNOB 4 | Swing. |
 | Top row | The effects, on the drums. |
-| HOME | Wipes the chosen drum's steps. HOME again brings them back, until another step is changed. |
+| REC | Wipes the chosen drum's steps. REC again brings them back, until another step is changed. |
 | REC held 2 s | A new, empty beat. |
 
 The beat stays on in every other setting and with every friend, so the child can play over it, until SEQ picks another. It has no
@@ -208,6 +228,8 @@ letter stays in the band. The clef is the treble clef of the FreeSerif font (GNU
 
 ## WRITE: your own song
 
+The second picture in SONG, or SAVE from anywhere.
+
 An idea from u/lastapoc on r/MVaveFM1 ("Mario Paint music mode"): SAVE opens a big staff for writing a song with the
 friends, the way Mario Paint's composer did, and plays it back.
 
@@ -216,9 +238,9 @@ friends, the way Mario Paint's composer did, and plays it back.
 | Keys | Write a note in the yellow column (a drum friend's keys write its drums, as they play them): the friend being written with, in a ball of the note's color. It plays as it lands, and the column moves on when the key is let go. Two keys together make a chord (two notes in a column). The same key again takes its note out. |
 | PRESETS | The friend to write with (shown in the band). A song has a band of up to three friends; a fourth takes the place of the one used least (its notes become the new friend's). |
 | OCT- / OCT+ | Move the yellow cursor back and forward (32 columns, 4 pages of 8). While stopped, the keys for the selected column's notes light up. |
-| HOME | Wipes the column (held 1 s it is the grown-ups' VOLUME, as always). While the song plays, it wipes the column that is playing. |
+| REC | Wipes the column. While the song plays, it wipes the column that is playing. |
 | PLAY | Plays the song from the start, in a loop: the column turns green, its notes' keys light up, and the friend of each note hops along over it. PLAY again stops. On a song with nothing written yet, the loop is two bars, to play into (below). |
-| Keys, while it plays | Loop and layer: a key is written where the beat is (into the nearest column), and is heard the next time round. The band says LOOP. PRESETS picks another friend for the next layer (up to three friends, two notes a column). A note is only added while it plays; HOME wipes the column being played. |
+| Keys, while it plays | Loop and layer: a key is written where the beat is (into the nearest column), and is heard the next time round. The band says LOOP. PRESETS picks another friend for the next layer (up to three friends, two notes a column). A note is only added while it plays; REC wipes the column being played. |
 | SEQ | A beat under it: none, then each of the 21 (drums only). |
 | SELECT | Slower or faster. |
 | REC held 2 s | A new, empty song. |
@@ -257,8 +279,8 @@ Two guards, both in `kid.c` (`kid_master`):
 
 - **Your maximum.** Hold **HOME for 1 second**: the band shows which release this is, then says VOLUME and shows eight dots. While HOME is still down, **OCT-** steps it
   down and **OCT+** up. Step 6 is the old "about half" and is where it starts; step 8 lets the MASTER knob go
-  all the way, step 1 is very quiet. It is kept when the FM-1 is switched off. Let go of HOME and nothing else happens (no surprise
-  friend). A shorter HOME press, and OCT- / OCT+ without HOME, do what they always did.
+  all the way, step 1 is very quiet. It is kept when the FM-1 is switched off. Let go of HOME and nothing else happens (no
+  menu). A shorter HOME press, and OCT- / OCT+ without HOME, do what they always did.
 - **A limiter that follows it.** The FM-1 already had a peak limiter; in Rainbow mode its ceiling now moves with the volume (15 times the
   MASTER level it is at, never above the old fixed ceiling, and it catches every peak at once), a little above what a plain chord over a beat peaks at. So an effect that makes the sound louder
   (GIANT, FREEZE, echo, a chord on a beat) is held to the level already heard. Outside Rainbow mode the limiter is as it was.

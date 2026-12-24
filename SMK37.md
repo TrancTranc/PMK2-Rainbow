@@ -29,7 +29,7 @@ for another model.
 | Mod wheel | more wiggle |
 | FX, SCALE, CHORD, NOTE REPEAT, PARA, GLOBE | HICCUP, BACKWARDS, SLEEPY, SQUEAKY, GIANT, FREEZE |
 | ARP / SEQ / SEQ PLAY / SEQ REC | sparkle / next beat (or song, lesson) / beat on-off / next sky |
-| PATCH (HOME) | a surprise friend |
+| PATCH (HOME) | the menu: PLAY, GAMES, SONG or a surprise friend |
 | BT (SAVE) | WRITE your own song, and back |
 | OCTAVE- / OCTAVE+ | bigger / smaller |
 | KNOB BANK | a surprise friend |

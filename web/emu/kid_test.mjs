@@ -14,7 +14,30 @@ let fails = 0;
 const check = (what, ok) => { console.log(`kid: ${what.padEnd(76)} ${ok ? "ok" : "FAIL"}`); if (!ok) fails++; };
 
 const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasmPath), {});
-const ex = instance.exports, mem = ex.memory;
+const raw = instance.exports, mem = raw.memory;
+// ALGORITHM turns inside one of the menu's places (kid_menu.c). The tests from before there was a menu count its steps along
+// one line, as the dial used to go: a step that crosses into another place goes there by HOME and the place's key
+const LINE = [12, 11, 10, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9], PLACE = (m) => m === 11 || m === 13 ? 2 : m >= 4 && m <= 9 ? 1 : 0;
+const where = () => { const v = raw.web_kid_mode(); return { m: (v >> 8) & 1 ? 13 : v & 255, wr: (v >> 8) & 1, busy: (v >> 9) & 1, menu: (v >> 10) & 1, sel: (v >> 12) & 3, strip: (v >> 16) & 1 }; };
+let heldButtons = 0;
+const ORDER = [[12, 10, 0, 1, 2, 3], [4, 5, 6, 7, 8, 9], [11, 13]];
+function goMode(m) {
+  if (PLACE(where().m) !== PLACE(m)) {
+    raw.web_buttons(1 << 6); render(60); raw.web_buttons(0); render(60);
+    raw.web_keys(1 << [7, 9, 11][PLACE(m)]); render(60); raw.web_keys(0); render(60);
+  }
+  const o = ORDER[PLACE(m)];
+  for (let i = 0; i < 6 && where().m !== m; i++) { raw.web_enc(1, Math.sign(o.indexOf(m) - o.indexOf(where().m))); render(40); }
+}
+const ex = { ...raw,
+  web_buttons: (b) => { heldButtons = b; raw.web_buttons(b); },
+  web_enc: (role, n) => {
+    const w = where();
+    if (role !== 1 || heldButtons || w.wr || w.busy || w.menu) return raw.web_enc(role, n);
+    const at = LINE.indexOf(w.m), to = LINE[Math.max(0, Math.min(LINE.length - 1, at + Math.sign(n)))];
+    if (PLACE(to) === PLACE(w.m) && Math.abs(ORDER[PLACE(to)].indexOf(to) - ORDER[PLACE(to)].indexOf(w.m)) === 1) return raw.web_enc(role, n);
+    if (to !== w.m) goMode(to);
+  } };
 ex._initialize();
 ex.web_nor_erase();
 ex.web_boot();
@@ -544,6 +567,8 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   check("VOLUME 6 to begin with: MASTER all up gives 2048", lvl() === 2048);
   ex.web_buttons(1 << B.HOME); render(300);
   ex.web_buttons((1 << B.HOME) | (1 << B.OCTDN)); render(80); ex.web_buttons(0); render(300);
+  check("..and let go it is the menu; HOME again closes it", where().menu === 1);
+  ex.web_buttons(1 << B.HOME); render(60); ex.web_buttons(0); render(300);
   check("HOME held a short while: OCT- is still the size, the volume stays", lvl() === 2048);
   render(3500);
   const name = band();
@@ -987,8 +1012,8 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   check("the same key again takes its note out", ball(3, 5) !== A_PUR);
   check("WRITE: removing the note turns its LED off", ex.web_lit_keys() === 0);
   key(14);                                                                    // a G there instead, then column 4
-  tapb(B.OCTDN); tapb(B.HOME);                                                // HOME wipes column 3
-  check("HOME wipes the column", ball(3, 4) !== G_TEAL && ball(2, 4) === G_TEAL);
+  tapb(B.OCTDN); tapb(B.REC);                                                // REC wipes column 3
+  check("REC tapped wipes the column", ball(3, 4) !== G_TEAL && ball(2, 4) === G_TEAL);
   ex.web_keys((1 << 7) | (1 << 11)); render(150); ex.web_keys(0); render(250);   // C and E together: one column
   check("two keys together: a chord in one column", ball(3, 0) === C_RED && ball(3, 2) !== ball(3, 1));
   tapb(B.OCTDN);
@@ -1048,8 +1073,8 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   check(`..and heard the next time round, with no key pressed (peak ${peak.toFixed(3)})`, peak > 0.02);
   const col1 = [...Array(32).keys()].find((c) => ex.web_kid_wnote(c, 0) || ex.web_kid_wnote(c, 1));
   for (let i = 0; i < 600 && ex.web_kid_wat() !== col1; i++) render(10);
-  tapb(B.HOME); render(100);
-  check("..HOME while it plays wipes the column that is playing (one of the two notes is left)", notes().length === 1);
+  tapb(B.REC); render(100);
+  check("..REC while it plays wipes the column that is playing (one of the two notes is left)", notes().length === 1);
   tapb(B.PLAY); render(300);
   tapb(B.REC, 2300);
   check("..a new song: empty again, a loop of one bar", notes().length === 0 && ex.web_kid_wlen() === 4);
@@ -1359,10 +1384,10 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   shot("lab_all");
   const mine = set(), hers = params();
   check(`four settings (${mine})`, mine === "2,-1,6,3" && hers !== own);
-  tap(B.HOME);
-  check("HOME: BEFORE, the friend's own sound", lab().before && params() === own && ex.web_kid_friend() === 50);
-  tap(B.HOME);
-  check("HOME again: AFTER, the child's", !lab().before && set() === mine && params() === hers && ex.web_kid_friend() === 50);
+  tap(B.REC);
+  check("REC: BEFORE, the friend's own sound", lab().before && params() === own && ex.web_kid_friend() === 50);
+  tap(B.REC);
+  check("REC again: AFTER, the child's", !lab().before && set() === mine && params() === hers && ex.web_kid_friend() === 50);
   turn(EN.PRESETS, 1);
   check("the next friend has its own sound", set() === "0,0,0,0" && ex.web_kid_friend() === 51);
   turn(EN.PRESETS, -1);
@@ -1378,9 +1403,9 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   tap(B.SAVE);
   const w1 = params();
   tap(B.SAVE);
-  turn(EN.ALGO, -1); tap(B.HOME); tap(B.SAVE);                                  // (the same with BEFORE on)
+  turn(EN.ALGO, -1); tap(B.REC); tap(B.SAVE);                                  // (the same with BEFORE on)
   const w0 = params();
-  tap(B.SAVE); tap(B.HOME); turn(EN.ALGO, 1);
+  tap(B.SAVE); tap(B.REC); turn(EN.ALGO, 1);
   check("WRITE: the friends' own sounds, whatever the lab did", w1 === w0);
   check("..and out of WRITE: the child's again", set() === mine && params() === hers);
   // every friend: BRIGHT and SHAPE change its sound, and with everything up it is no louder than the ceiling lets a plain one be
@@ -1525,12 +1550,11 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   check("..the steps stay", hits() === "1111,1010,5555,9000");
 
   // HOME, REC
-  drum(2); tap(B.HOME);
-  check("HOME: the drum's steps wiped", hits() === "1111,1010,0,9000" && track().join() === want([0, 1, 3, 2], [0x1111, 0x1010, 0, 0x9000]));
-  tap(B.HOME);
-  check("HOME again: they are back", hits() === "1111,1010,5555,9000");
+  drum(2); tap(B.REC);
+  check("REC tapped: the drum's steps wiped", hits() === "1111,1010,0,9000" && track().join() === want([0, 1, 3, 2], [0x1111, 0x1010, 0, 0x9000]));
+  tap(B.REC);
+  check("REC again: they are back", hits() === "1111,1010,5555,9000");
   const fr = ex.web_kid_friend();
-  tap(B.REC); check("REC tapped: nothing (held: a new beat)", hits() === "1111,1010,5555,9000");
   turn(EN.PRESETS, 1); turn(EN.K1, 2); render(4500);                             // (BEAT BOT; and saved, stopped)
 
   // outside: it plays under the friend, on every friend, until SEQ
@@ -1630,9 +1654,9 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   check(`..${snd.size} sounds, each heard, and round again`, snd.size === 17 && !quiet && params() === labbed);
   // HOME: a surprise, and back
   const before = all();
-  tap(B.HOME); const sur = all(); shot("make_surprise");
-  check("HOME: a surprise, with the same sound", sur !== before && lab() === mine);
-  tap(B.HOME); check("HOME again: as it was", all() === before);
+  tap(B.REC); const sur = all(); shot("make_surprise");
+  check("REC: a surprise, with the same sound", sur !== before && lab() === mine);
+  tap(B.REC); check("REC again: as it was", all() === before);
   // leaving without SAVE: the friend from before, and it waits
   turn(EN.ALGO, 3);
   check("left without SAVE: the friend from before is back", ex.web_kid_friend() === 0 && !st().on && lab() === "0,0,0,0");
@@ -1653,7 +1677,7 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   // tuned further in the SOUND LAB; the ELEPHANT keeps its own
   turn(EN.ALGO, -1); check("SOUND LAB: with the settings it came with", lab() === mine);
   turn(EN.K1, 2); turn(EN.K4, 4); const tuned = lab(), tp = params(); shot("make_lab");
-  tap(B.HOME); check("..HOME there: BEFORE, its base's own sound", lab() === "0,0,0,0"); tap(B.HOME);
+  tap(B.REC); check("..REC there: BEFORE, its base's own sound", lab() === "0,0,0,0"); tap(B.REC);
   ex.web_kid_friend_set(50); render(150); check("..the ELEPHANT keeps its own", lab() === mine);
   turn(EN.ALGO, 1); ex.web_kid_friend_set(MADE); render(150);
   check(`..and so does the child's (${tuned})`, lab() === tuned && params() === tp && tuned !== mine);
@@ -1672,12 +1696,12 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   check("MY FRIEND on it: that one is changed", st().slot === 1 && !st().changed && all() === all(0));
   turn(EN.K1, 1); tap(B.SAVE); tap(B.SAVE); render(200);
   check("..and kept in its place, with its name", st().used === 1 && name() === "JOZY" && ex.web_kid_friend() === MADE);
-  // REC held: it goes, and HOME and SAVE bring it back
+  // REC held: it goes, and REC and SAVE bring it back
   turn(EN.ALGO, -3); const jozy = all();
-  tap(B.REC); check("REC tapped: nothing", st().used === 1 && all() === jozy);
+  tap(B.REC); tap(B.REC); check("REC tapped, and again: as it was", st().used === 1 && all() === jozy);
   ex.web_buttons(1 << B.REC); render(2300); ex.web_buttons(0); render(100);
   check(`REC held 2 s: gone ("${word()}")`, st().used === 0 && all() !== jozy && (!en || word() === "BYE BYE"));
-  tap(B.HOME); check("..HOME: there again", all() === jozy); tap(B.SAVE); tap(B.SAVE); render(200);
+  tap(B.REC); check("..REC: there again", all() === jozy); tap(B.SAVE); tap(B.SAVE); render(200);
   check("..and SAVE keeps it", st().used === 1 && name() === "JOZY");
   // six of them, no more
   const made = [];
@@ -1733,6 +1757,52 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   check(`CHORDS plays LOFI, and the beat before it is back after (${beat}, ${lofi}, ${ex.web_kid_beat()})`,
         lofi === 11 && beat !== 11 && ex.web_kid_beat() === beat);
   turn(EN.ALGO, -3); ex.web_kid_friend_set(0); render(100);
+}
+
+// the menu: HOME opens it, silent keys; C D E F or a dial and HOME pick; each place is where it was left; ALGORITHM stays
+// inside a place; SURPRISE is a surprise friend; a game starts with the beat stopped
+{
+  const tap = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); render(100); };
+  const algo = (n) => { for (let i = 0; i < Math.abs(n); i++) { raw.web_enc(EN.ALGO, Math.sign(n)); render(40); } };
+  const key = (k) => { ex.web_keys(1 << k); render(100); ex.web_keys(0); render(100); };
+  goMode(0); ex.web_kid_friend_set(0); render(2500); tap(B.OCTUP); tap(B.OCTDN);
+  const same = () => where().m === 0 && !where().menu;
+  tap(B.HOME); shot("menu");
+  check("HOME: the menu, on the place the child is in", where().menu === 1 && where().sel === 0);
+  let lit = 0; for (let t = 0; t < 700; t += 50) { render(50); lit |= ex.web_lit_keys(); }
+  check("..its four keys lit (C D E F)", (lit & 0x7FFFFFF) === ((1 << 7) | (1 << 9) | (1 << 11) | (1 << 12)));
+  render(1500); peak = 0; key(8); key(14); key(26);
+  check(`..another key does nothing, and none sounds (peak ${peak.toFixed(4)})`, where().menu === 1 && peak < 0.002);
+  const f0 = ex.web_kid_friend(), sky = ex.web_kid_scene();
+  tap(B.HOME); check("HOME again: back, nothing changed", same() && ex.web_kid_friend() === f0 && ex.web_kid_scene() === sky);
+  const ends = [];
+  algo(-9); ends.push(where().m); algo(9); ends.push(where().m); shot("strip_play");
+  tap(B.HOME); key(9); ends.push(where().m); algo(-9); ends.push(where().m); algo(9); ends.push(where().m); shot("strip_games");
+  tap(B.HOME); key(11); ends.push(where().m); algo(9); ends.push(where().m); shot("strip_song"); algo(-9); ends.push(where().m); algo(1);
+  check(`ALGORITHM stays inside a place (${ends.join(" ")})`, ends.join() === "12,3,4,4,9,11,13,11");
+  tap(B.HOME); check("the menu from WRITE: on SONG", where().sel === 2);
+  key(7); const p = where().m; tap(B.HOME); key(21); const g = where().m; tap(B.HOME); key(23); const w = where().m;
+  check(`each place is where it was left, by the C D E an octave up too (${p}, ${g}, ${w})`, p === 3 && g === 9 && w === 13);
+  tap(B.HOME); raw.web_enc(EN.ALGO, -1); render(60); raw.web_enc(EN.PRESETS, -1); render(60); tap(B.PLAY);
+  check("a dial and PLAY go there too", where().m === 3 && !where().menu);
+  algo(-1); render(2200); check("the strip goes after a moment", !where().strip);
+  tap(B.HOME); raw.web_enc(EN.ALGO, 1); render(60); raw.web_enc(EN.ALGO, 1); render(60); raw.web_enc(EN.ALGO, 1); render(60); tap(B.HOME);
+  const f1 = ex.web_kid_friend(); tap(B.HOME); key(12);
+  check(`SURPRISE, turned to or by F: another friend, in the same place (${f0}, ${f1}, ${ex.web_kid_friend()})`,
+        f1 !== f0 && ex.web_kid_friend() !== f1 && where().m === 2);
+  tap(B.HOME); key(11); if (where().m !== 13) algo(1); tap(B.HOME); key(12);
+  check("..from WRITE: a friend in PLAY", where().m === 2 && !where().menu);
+  tap(B.PLAY); render(300); const on = ex.web_playing(); tap(B.HOME); key(9); render(300);
+  check("into a game: the beat stops", on === 1 && ex.web_playing() === 0);
+  algo(-9); algo(2); tap(B.PLAY); render(300); const lofi = ex.web_playing(); algo(1); render(300);
+  check("..and from CHORDS' beat to COPY ME, where PLAY could not stop it", lofi === 1 && ex.web_playing() === 0 && where().m === 7);
+  goMode(9); for (let t = 0; t < 9000 && (ex.web_kid_hilo() & 15) !== 2; t += 20) render(20);
+  const pair = ex.web_kid_hilo() & 0xFFFF10; tap(B.HOME); render(3000); tap(B.HOME); render(100);
+  const after = ex.web_kid_hilo();
+  check("the menu over a game: the same question again after it", (after & 0xFFFF10) === pair && (after & 15) !== 2);
+  tap(B.HOME); ex.web_buttons(1 << B.HOME); render(1400); const vol = where().menu; ex.web_buttons(0); render(2600);
+  check("HOME held from the menu: the grown-ups' VOLUME, not the menu again", !vol && !where().menu);
+  goMode(0); ex.web_kid_friend_set(0); render(200);
 }
 
 for (const r of [EN.K1, EN.K2, EN.K3, EN.K4, EN.ALGO, EN.SELECT]) { ex.web_enc(r, 3); render(200); }
