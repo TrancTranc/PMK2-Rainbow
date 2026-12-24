@@ -23,12 +23,12 @@ _Static_assert(MK_FR0 + MK_DRAFT < 255u && MK_ART + MK_DRAFT < 255u, "friends an
 _Static_assert(KID_MK_BODIES <= 16 && KID_MK_FACES <= 16 && KID_MK_COLORS <= 16 && KID_HAT_N < 16 && KS_COUNT <= 16, "4 bits each");
 
 static struct {
-    uint8_t d[MK_BYTES], undo[MK_BYTES];   /* the friend being made; HOME: the one before */
+    uint8_t d[MK_BYTES], undo[MK_BYTES];   /* the friend being made; REC: the one before */
     uint8_t src[3];                     /* KNOB 4's first sound: the one it came with (MB_BASE .. MB_LAB2) */
     uint8_t used;                       /* a bit a friend that is there */
     uint8_t slot;                       /* the friend being changed + 1, 0 a new one */
     uint8_t from;                       /* the friend to go back to */
-    uint8_t changed, undo_on, rec_on;   /* d is not saved yet; HOME brings undo back; REC is down */
+    uint8_t changed, undo_on, rec_on;   /* d is not saved yet; REC tapped brings undo back; REC is down */
     uint8_t naming, dirty;              /* the name's page is open; SOUND LAB changed a saved friend */
     char name[MK_NAME + 2];             /* the last name asked for (kid_name) */
     uint32_t rec_ms, edit_ms;

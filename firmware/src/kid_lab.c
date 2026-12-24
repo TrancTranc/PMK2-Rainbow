@@ -6,7 +6,7 @@
  *   KNOB 2  SHAPE    the envelope, from a short pluck to a long, slow note: the friend squashes, or stretches
  *   KNOB 3  SPARKLE  the echo (kid.echo, the same knob as outside the lab), with twinkling stars
  *   KNOB 4  WOBBLE   the wiggle (kid.wiggle, the same knob too), the tone wobbling as well as the pitch
- *   HOME    BEFORE: the friend's own sound, to compare; again, AFTER: the child's
+ *   REC     BEFORE: the friend's own sound, to compare; again, AFTER: the child's
  * Every friend keeps its four settings until the FM-1 is switched off (kl.mem), in every one of ALGORITHM's modes.
  * A friend the child made keeps them with itself, over power-off (kid_make_rec.c). WRITE's songs play the friends' own
  * sounds, and a made friend's as the child made it. */
@@ -18,7 +18,7 @@ typedef struct { int16_t atk, dec, sus, rel, flt, dist, e[8]; } kl_own_t;   /* a
 
 static struct {
     uint16_t mem[KL_N];                 /* each friend's settings (kl_pack), 0: its own sound */
-    uint16_t before;                    /* HOME: the child's settings while the friend's own sound plays, 0 none */
+    uint16_t before;                    /* REC: the child's settings while the friend's own sound plays, 0 none */
     int8_t bright, shape;               /* the friend's now, -4 .. 4 (SPARKLE and WOBBLE: kid.echo, kid.wiggle) */
     uint8_t made;                       /* .. it has settings of its own */
     uint8_t echo0, wiggle0;             /* KNOB 3 and 4 as turned outside the lab: every other friend's */
@@ -185,7 +185,7 @@ static void kid_lab_turn(uint32_t k, int32_t d)
     kid_hint(KH_BRIGHT + k);
 }
 
-/* HOME in the lab: BEFORE, the friend's own sound, and AFTER, the child's again. 0: nothing to compare */
+/* REC in the lab: BEFORE, the friend's own sound, and AFTER, the child's again. 0: nothing to compare */
 static int kid_lab_home(void)
 {
     uint32_t m = kl.before;

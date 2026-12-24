@@ -9,9 +9,9 @@
  *   faders 1..4  BIG / SMALL, DAY / NIGHT, ECHO, WIGGLE (as KNOB 1..4); a fader takes over once it moves
  *   pitch wheel  a slide of +-2 semitones (seq.c smk_wheels_block: the channel's bend range)
  *   mod wheel    adds to WIGGLE
- *   KNOB BANK    a surprise friend (as HOME tapped); FADER BANK the next sky (as REC); < > the friend before / after
+ *   KNOB BANK    a surprise friend (as the menu's SURPRISE); FADER BANK the next sky (as REC); < > the friend before / after
  *   K1           MASTER, never above the grown-ups' VOLUME (kid_master)
- * No menu is reachable from the toy; HOME held 1 s and HOME + SAVE held 3 s stay the grown-ups' (kid.c). */
+ * No Felucca menu is reachable from the toy; HOME held 1 s and HOME + SAVE held 3 s stay the grown-ups' (kid.c). */
 
 static int8_t kid_outer = -1;                  /* the outer key whose letter shows (fm1_in.keys: C3 = 0), -1 none */
 static uint32_t kid_outer_ms;

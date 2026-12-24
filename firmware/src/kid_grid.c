@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 the Rainbow mode contributors (CREDITS.md) */
-/* Rainbow mode's MY BEAT, the sound half (kid.c includes this; kid_grid_ui.c draws it). ALGORITHM one step left of the
- * SOUND LAB: a beat of the child's own, four drums by 16 steps.
+/* Rainbow mode's MY BEAT, the sound half (kid.c includes this; kid_grid_ui.c draws it). The menu's SONG, its first
+ * picture: a beat of the child's own, four drums by 16 steps.
  *   white keys   the 16 steps, left to right: a drum there, or not (the lit keys are the chosen drum's)
  *   black keys   the first four: choose a drum, and hear it (OCT- / OCT+ too)
  *   PLAY SELECT  start and stop, slower and faster, as everywhere
  *   PRESETS      the kit: the next drum friend's (SCISSORS, BEAT BOT, TOY DRUM ..)
  *   KNOB 1       big, low drums or small, high ones; KNOB 2 night, as everywhere; KNOB 3 echo; KNOB 4 swing
- *   HOME         wipes the chosen drum's steps; again, they are back. REC held 2 s: a new, empty beat
+ *   REC          wipes the chosen drum's steps; again, they are back. Held 2 s: a new, empty beat
  *   top row      the effects, on the drums
  * It is KID_BEATS' last one (KB_MINE): SEQ and WRITE have it after BREAK once there is something in it, and it stays on
  * when the friend changes. Kept over power-off in 13 bytes of the settings no engine uses (kid_grid_byte) */
@@ -19,7 +19,7 @@
 
 static struct {
     uint16_t hit[KG_ROWS];              /* a drum's steps, bit 0 the first */
-    uint16_t undo;                      /* HOME: the steps it wiped */
+    uint16_t undo;                      /* REC: the steps it wiped */
     uint8_t undo_row;                   /* .. and their drum + 1, 0 nothing to bring back */
     uint8_t row, kit;                   /* the drum chosen; the friend whose kit it is */
     int8_t tune;                        /* KNOB 1, -4 .. 4 */
@@ -187,7 +187,7 @@ static void kid_grid_keys(uint32_t notes)       /* the keys pressed just now */
     }
 }
 
-static void kid_grid_home(void)                 /* HOME: the drum's steps wiped, and back */
+static void kid_grid_home(void)                 /* REC: the drum's steps wiped, and back */
 {
     if (kg.undo_row == kg.row + 1u) {
         kg.hit[kg.row] = kg.undo;
@@ -235,6 +235,8 @@ static void kid_grid_poll(uint32_t held)        /* every pass, in every mode */
     uint32_t rec = (held >> panel.btn[B_REC]) & 1u;
     if (kg.tap && fm1_ms - kg.tap_ms > 60u)
         kid_grid_hush();
+    if (kg.clear_on && !rec && KG_ON())
+        kid_grid_home();                        /* REC tapped */
     if (!rec || !KG_ON())
         kg.clear_on = 0;
     if (kg.clear_on && fm1_ms - kg.clear_ms > 2000u) {   /* REC held 2 s: a new beat */

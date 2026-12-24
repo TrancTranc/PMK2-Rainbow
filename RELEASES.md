@@ -16,6 +16,25 @@ sure the number comes next, the name starts with the right letter and is one of 
 look-alike), and the date is in order. The workflow then puts the number and the friend on the toy (hold HOME), the
 website, the installer and the browser version, and makes a GitHub release with the FM-1 packages.
 
+## 23 · Whale · December 24, 2026
+
+- HOME opens a menu now: PLAY, GAMES, SONG, or a SURPRISE friend. The keys C, D, E and F light up to pick one, or turn a
+  dial and press HOME again.
+- ALGORITHM stays inside the place you picked and shows its pictures along the top, so a game never turns up in the
+  middle of playing a friend. Each place opens where you left it.
+- MY BEAT and WRITE are together in SONG. SAVE still goes straight to WRITE and back.
+- What HOME did in four places is a tap of REC now: BEFORE and AFTER in the SOUND LAB, a surprise in MY FRIEND, wiping a
+  drum in MY BEAT and a column in WRITE. Holding REC for 2 seconds still starts a new one.
+- The beat stops when a game starts. In most of them PLAY means hear it again, so there was no way to turn it off. An
+  idea from TrancTranc on GitHub.
+
+## 22.1 · Vacuum · December 24, 2026
+
+- The games leave the friend alone. In GUESS, FOLLOW, CHORDS, COPY ME and ECHO BEAT, the OCT buttons used to move the
+  keys an octave, and they stayed there afterward. KNOB 1 did it in all six games. Now the friend is as high or low
+  as you left it.
+- CHORDS gives you your beat back when you leave. It used to keep LOFI. Thanks to TrancTranc on GitHub, who noticed.
+
 ## 22 · Vacuum · December 23, 2026
 
 - MY FRIEND: turn ALGORITHM three steps left of 1 FRIEND and make a friend of your own. PRESETS picks the body and SELECT

@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 the Rainbow mode contributors (CREDITS.md) */
 /* Rainbow mode's MY FRIEND, the mode (kid.c includes this; kid_make_rec.c keeps the friends, kid_make_ui.c draws it).
- * ALGORITHM one step left of MY BEAT: the child makes a friend, which plays as it is made.
+ * ALGORITHM one step left of the SOUND LAB: the child makes a friend, which plays as it is made.
  *   PRESETS      its body; SELECT its face
  *   KNOB 1 .. 4  its color, its hat, its sky, its sound: the one it came with, then every sound the child made in the
  *                SOUND LAB, then a few friends' own
- *   HOME         a surprise (all but the sound); again, the friend as it was
+ *   REC          a surprise (all but the sound); again, the friend as it was
  *   SAVE         its name, a letter a key (A on the first; the last takes one back); SAVE again keeps it, on PRESETS
- *   REC held 2 s a new one to make; on a friend that is kept, it goes away (HOME and SAVE bring it back)
+ *   REC held 2 s a new one to make; on a friend that is kept, it goes away (REC and SAVE bring it back)
  * Opened on a friend the child made, it changes that one. Left without SAVE, it waits there until the FM-1 is switched
  * off. A kept friend's SOUND LAB settings are its own, and are kept too */
 #define MK_SAVE_MS 4000u                /* the SOUND LAB's changes, written this long after the last (while stopped) */
@@ -144,7 +144,7 @@ static void kid_make_turn(uint32_t k, int32_t d)
     kid_hint(KH_COLOR + k);
 }
 
-static void kid_make_home(void)                 /* HOME: a surprise, and back */
+static void kid_make_home(void)                 /* REC: a surprise, and back */
 {
     uint32_t i;
     kid.help_ms = 0;
@@ -187,6 +187,8 @@ static void kid_make_flush(void)                /* what the SOUND LAB changed */
 static void kid_make_poll(uint32_t held)        /* every pass, in every mode */
 {
     mk_look();                                  /* (a grown-up's backup may have brought others) */
+    if (mk.rec_on && !((held >> panel.btn[B_REC]) & 1u) && kid.mode == KM_MAKE && !kw.on)
+        kid_make_home();                        /* REC tapped */
     if (!((held >> panel.btn[B_REC]) & 1u) || kid.mode != KM_MAKE)
         mk.rec_on = 0;
     if (mk.rec_on && fm1_ms - mk.rec_ms > 2000u) {   /* REC held 2 s: a new one; a kept one goes */
