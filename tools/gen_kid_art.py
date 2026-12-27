@@ -2405,8 +2405,19 @@ def icon_loops():                                                # LOOPS: four c
     return p.done()
 
 
+def icon_drums():                                                # MY DRUMS: a toy drum with a face, a stick and a spark
+    p = Pic()
+    p.rect(7, 21, 37, 39, "red"); p.ell(22, 39, 15, 5, "red")
+    p.ell(22, 21, 16, 6, "gold"); p.ell(22, 21, 13, 4, "white")
+    p.eye(16, 31, 3); p.eye(28, 31, 3)
+    p.smile(22, 35, 3)
+    p.line([(25, 20), (40, 5)], "brown", 3); p.ell(25, 19, 3, 3, "brown")
+    p.poly([(9, 1), (12, 7), (18, 9), (12, 11), (9, 17), (6, 11), (0, 9), (6, 7)], "yellow")
+    return p.done()
+
+
 ICONS = [icon_one, icon_choir, icon_strum, icon_accordion, icon_guess, icon_follow, icon_chords, icon_copy, icon_echo,
-         icon_hilo, icon_lab, icon_grid, icon_make, icon_write, icon_gift, icon_loops]
+         icon_hilo, icon_lab, icon_grid, icon_make, icon_write, icon_gift, icon_loops, icon_drums]
 
 
 # order = the firmware's (kid.c KID_SOUND)
