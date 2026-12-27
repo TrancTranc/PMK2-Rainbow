@@ -49,6 +49,7 @@ Thank you to the people who suggested these on r/MVaveFM1:
 | TrancTranc (GitHub) | A drum grid for a kid to program | **MY BEAT** (ALGORITHM): four drums, 16 steps, seven kits |
 | TrancTranc (GitHub) | A friend designed by the kid, with a sound of the kid's own | **MY FRIEND** (ALGORITHM): 12 bodies, 12 faces, 12 colors, hats, a name, and a sound from the SOUND LAB |
 | TrancTranc (GitHub) | Playing, games and song making each in a place of their own | **The menu** (HOME): PLAY, GAMES, SONG, and ALGORITHM inside each |
+| TrancTranc (GitHub) | Song writing as loops on cards, and a row of them for the song | **LOOPS** (SONG): four loops recorded as they are played, and the song they make |
 | rondlite (GitHub) | Better Dutch: names without double meanings, lines finished and grammatical | **Rainbow mode in Dutch**, revised |
 
 The characters are original drawings in the spirit of the suggestions, not copies. They are credited on the website and on the

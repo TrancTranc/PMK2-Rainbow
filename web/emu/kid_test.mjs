@@ -17,10 +17,10 @@ const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasmPath), {}
 const raw = instance.exports, mem = raw.memory;
 // ALGORITHM turns inside one of the menu's places (kid_menu.c). The tests from before there was a menu count its steps along
 // one line, as the dial used to go: a step that crosses into another place goes there by HOME and the place's key
-const LINE = [12, 11, 10, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9], PLACE = (m) => m === 11 || m === 13 ? 2 : m >= 4 && m <= 9 ? 1 : 0;
-const where = () => { const v = raw.web_kid_mode(); return { m: (v >> 8) & 1 ? 13 : v & 255, wr: (v >> 8) & 1, busy: (v >> 9) & 1, menu: (v >> 10) & 1, sel: (v >> 12) & 3, strip: (v >> 16) & 1 }; };
+const LINE = [12, 11, 10, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9], PLACE = (m) => m === 11 || m >= 13 ? 2 : m >= 4 && m <= 9 ? 1 : 0;
+const where = () => { const v = raw.web_kid_mode(); return { m: (v >> 8) & 1 ? raw.web_kid_loops() & 1 ? 14 : 13 : v & 255, wr: (v >> 8) & 1, busy: (v >> 9) & 1, menu: (v >> 10) & 1, sel: (v >> 12) & 3, strip: (v >> 16) & 1 }; };
 let heldButtons = 0;
-const ORDER = [[12, 10, 0, 1, 2, 3], [4, 5, 6, 7, 8, 9], [11, 13]];
+const ORDER = [[12, 10, 0, 1, 2, 3], [4, 5, 6, 7, 8, 9], [11, 14, 13]];
 function goMode(m) {
   if (PLACE(where().m) !== PLACE(m)) {
     raw.web_buttons(1 << 6); render(60); raw.web_buttons(0); render(60);
@@ -69,6 +69,8 @@ const NFP = NF - 1;                                                          // 
 const KID_Y = (step) => 54 - 3 * step;
 const FXB = [B.FX, B.SCL, B.ENV, B.LFO, B.EDIT, B.GLO];
 
+ex.web_kid_view(0);                                                          // (SAVE opens the one of LOOPS and WRITE used last, at first
+                                                                             // LOOPS: the tests from before there was one want WRITE)
 render(1200);
 shot("hello");
 const hiRed = () => { for (let y = 10; y < 100; y++) for (let x = 40; x < 120; x++) if (px(x, y) === 0xE9A8) return true; return false; };
@@ -1049,7 +1051,7 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   const e2 = (await WebAssembly.instantiate(fs.readFileSync(wasmPath), {})).instance.exports;
   e2._initialize();
   new Uint8Array(e2.memory.buffer, e2.web_nor(), e2.web_nor_size()).set(nor);
-  e2.web_boot(); e2.web_master(1023);
+  e2.web_boot(); e2.web_master(1023); e2.web_kid_view?.(0);
   const r2 = (ms) => { for (let k = 0; k < Math.round(ms * 44.1); k += 128) e2.web_render(128); };
   r2(1500); e2.web_keys(1 << 20); r2(100); e2.web_keys(0); r2(1500); e2.web_buttons(1 << B.SAVE); r2(60); e2.web_buttons(0); r2(600);
   const p2 = (x, y) => { const v = new Uint16Array(e2.memory.buffer, e2.web_screen(), 240 * 240)[y * 240 + x]; return ((v & 255) << 8) | (v >> 8); };
@@ -1098,7 +1100,7 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
     e._initialize();
     if (nor) new Uint8Array(e.memory.buffer, e.web_nor(), e.web_nor_size()).set(nor);
     else e.web_nor_erase();
-    e.web_boot();
+    e.web_boot(); e.web_kid_view(0);
     const tick = (ms) => { for (let k = 0; k < Math.round(ms * 44.1); k += 128) e.web_render(128); };
     const tap = (b) => { e.web_buttons(1 << b); tick(60); e.web_buttons(0); tick(120); };
     const flash = () => new Uint8Array(e.memory.buffer, e.web_nor(), e.web_nor_size()).slice();
@@ -1778,7 +1780,7 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   const ends = [];
   algo(-9); ends.push(where().m); algo(9); ends.push(where().m); shot("strip_play");
   tap(B.HOME); key(9); ends.push(where().m); algo(-9); ends.push(where().m); algo(9); ends.push(where().m); shot("strip_games");
-  tap(B.HOME); key(11); ends.push(where().m); algo(9); ends.push(where().m); shot("strip_song"); algo(-9); ends.push(where().m); algo(1);
+  tap(B.HOME); key(11); ends.push(where().m); algo(9); ends.push(where().m); shot("strip_song"); algo(-9); ends.push(where().m); algo(2);
   check(`ALGORITHM stays inside a place (${ends.join(" ")})`, ends.join() === "12,3,4,4,9,11,13,11");
   tap(B.HOME); check("the menu from WRITE: on SONG", where().sel === 2);
   key(7); const p = where().m; tap(B.HOME); key(21); const g = where().m; tap(B.HOME); key(23); const w = where().m;
@@ -1803,6 +1805,101 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   tap(B.HOME); ex.web_buttons(1 << B.HOME); render(1400); const vol = where().menu; ex.web_buttons(0); render(2600);
   check("HOME held from the menu: the grown-ups' VOLUME, not the menu again", !vol && !where().menu);
   goMode(0); ex.web_kid_friend_set(0); render(200);
+}
+
+// LOOPS (SONG's second picture, and SAVE): four loops of 16 steps, recorded as they are played, and the song they make. The keys'
+// times are counted in samples from the loop's first step, so a step is exact
+{
+  goMode(14); render(2500);
+  const st = () => { const v = ex.web_kid_loops(); return { on: v & 1, sel: (v >> 4) & 15, loop: (v >> 8) & 15, rec: (v >> 12) & 15, count: (v >> 16) & 1, at: v >>> 20 }; };
+  const tap = (b, ms = 60) => { ex.web_buttons(1 << b); render(ms); ex.web_buttons(0); render(100); };
+  const turn = (e, n) => { for (let i = 0; i < Math.abs(n); i++) { ex.web_enc(e, Math.sign(n)); render(40); } };
+  const until = (f, ms = 12000) => { let n = 0; for (; !f() && n < ms * 44.1; n += 128) ex.web_render(128); return n / 44.1; };
+  // a loop's steps: "7" a note of key 7 by the band's first friend, "1:7" by its second, "+" a chord, "-" the first friend's note held on
+  const loop = (l) => [...Array(16).keys()].map((c) => {
+    const n = [0, 1, 2].map((j) => ex.web_kid_step(l * 16 + c, j)).filter((x) => x).map((x) => (x >> 5 ? `${x >> 5}:` : "") + ((x & 31) - 1)), h = ex.web_kid_step(l * 16 + c, 3);
+    return n.concat([0, 1, 2].filter((i) => (h >> i) & 1).map((i) => (i ? `${i}:` : "") + "-")).join("+") || "."; }).join(" ");
+  const song = () => [...Array(8).keys()].map((i) => " ABCD"[ex.web_kid_song_at(i)]).join("").trim();
+  const words = () => { let w = ""; for (let i = 0, c; (c = ex.web_kid_txt(i)); i++) w += String.fromCharCode(c); return w; };
+  tap(B.REC, 60); tap(B.PLAY); turn(EN.K1, 9); check("LOOPS: KNOB 1 goes past D to the song", st().on === 1 && st().sel === 4);
+  tap(B.REC, 2300); check("..REC held there: a new song, all four empty", [0, 1, 2, 3].every((l) => /^[ .]+$/.test(loop(l))) && song() === "" && st().sel === 0);
+  render(1700); shot("loops_empty");
+  turn(EN.SELECT, -30); turn(EN.SELECT, 8);                                    // 100 BPM: a step 300 ms, 13230 samples
+  while (ex.web_kid_friend() !== 0) ex.web_enc(EN.PRESETS, 1), render(30);
+  const S = 13230;
+  // play notes [step, key, steps held] from the first step on, off samples early (-) or late
+  const play = (tune, off = 0) => {
+    const ev = []; let t = 0, m = 0;
+    for (const [a, k, l] of tune) ev.push([a * S + off, 1 << k, 1], [(a + l) * S + off - 2000, 1 << k, 0]);
+    ev.sort((a, b) => a[0] - b[0]);
+    for (const [at, k, on] of ev) { for (; t < at; t += 128) ex.web_render(128); m = on ? m | k : m & ~k; ex.web_keys(m); }
+    until(() => st().rec === 0); render(20);
+  };
+  render(2000); peak = 0; ex.web_keys(1 << 7); render(300); ex.web_keys(0); render(600);
+  check(`..a key plays the friend, and writes nothing (peak ${peak.toFixed(3)})`, peak > 0.02 && loop(0) === Array(16).fill(".").join(" "));
+  tap(B.REC); render(900); const c1 = st(); shot("loops_count");
+  const lead = until(() => ex.web_playing()) + 1060;
+  check(`..REC counts in, a bar (${Math.round(lead)} ms at 100)`, c1.count === 1 && c1.rec === 1 && Math.abs(lead - 2400) < 60);
+  play([[0, 7, 1], [1, 7, 1], [2, 14, 1], [3, 14, 1], [4, 16, 1], [5, 16, 1], [6, 14, 2], [8, 12, 1], [9, 12, 1], [10, 11, 1], [11, 11, 1], [12, 9, 1], [13, 9, 1], [14, 7, 2]]);
+  const TW = "7 7 14 14 16 16 14 - 12 12 11 11 9 9 7 -";
+  check(`..Twinkle played in is written as it was played (${loop(0)})`, loop(0) === TW);
+  check("..once round and it stops recording, and plays on", st().rec === 0 && ex.web_playing() === 1 && song() === "A");
+  render(500); peak = 0; render(2000); check(`..and is heard, with no key pressed (peak ${peak.toFixed(3)})`, peak > 0.02);
+  ex.web_keys(1 << 26); render(100); ex.web_keys(0); render(200); check("..a key over it is not written", loop(0) === TW);
+  // a layer by another friend, played 100 ms early
+  turn(EN.PRESETS, 1); until(() => st().at === 15); until(() => st().at === 0); tap(B.REC, 20); until(() => st().at === 3); ex.web_render(128);
+  for (let n = 0; n < S - 4410; n += 128) ex.web_render(128);
+  ex.web_keys(1 << 0); render(60); const once = ex.web_step(1, 4);
+  for (let n = 2646; n < 3 * S; n += 128) ex.web_render(128); ex.web_keys(0); shot("loops_layer");
+  until(() => st().rec === 0);
+  const LY = "7 7 14 14 16+1:0 16+1:- 14+1:- - 12 12 11 11 9 9 7 -";
+  check(`..REC while it plays: a layer, on the nearest step (${loop(0)})`, loop(0) === LY);
+  check("..and an early key isn't played twice: the sequencer has it once its step has begun", ex.web_step(1, 4) !== once);
+  tap(B.ARP); const un = loop(0), w1 = words(); tap(B.ARP);
+  check(`..ARP takes the last take away, and brings it back (${w1}, ${words()})`, un === TW && loop(0) === LY && w1 === "UNDO");
+  tap(B.PLAY); render(200); turn(EN.K1, 1);
+  // B, 100 ms late, then C, whose first chord comes 100 ms before the count-in ends
+  tap(B.REC); until(() => ex.web_playing()); play([[0, 0, 4], [4, 5, 4], [8, 3, 4], [12, 2, 4]], 4410);
+  check(`..loop B, all of it a little late: on the steps (${loop(1)})`, loop(1) === "1:0 1:- 1:- 1:- 1:5 1:- 1:- 1:- 1:3 1:- 1:- 1:- 1:2 1:- 1:- 1:-");
+  tap(B.PLAY); render(200); tap(B.OCTUP); tap(B.REC, 60); render(2400 - 160 - 100);
+  const early = ex.web_playing(); ex.web_keys((1 << 7) | (1 << 11) | (1 << 14)); render(600); ex.web_keys(0); until(() => st().rec === 0);
+  check(`..a chord of three a moment before the first beat is on it (${loop(2)})`, early === 0 && loop(2).startsWith("1:7+1:11+1:14 1:- . ."));
+  check("..three loops, and the song has them in turn", song() === "ABC");
+  tap(B.PLAY); render(200); tap(B.OCTDN); tap(B.OCTDN); turn(EN.K4, 1); const s1 = song(), w2 = words(); turn(EN.K4, 3); const s2 = song(); turn(EN.K4, -3); shot("loops_song");
+  check(`..KNOB 4 puts the loop on the song's end and takes the last off (${s1}, ${s2}, ${song()})`, s1 === "ABCA" && s2 === "ABCAAAA" && song() === "ABCA" && w2 === "IN THE SONG");
+  turn(EN.K1, 3); turn(EN.K4, 1); check("..an empty loop doesn't go in", song() === "ABCA" && words() === "EMPTY");
+  turn(EN.K1, 1); tap(B.PLAY); render(300); shot("loops_play");
+  const order = [], bars = [];
+  for (let i = 0, was = -1; i < 11; i++) { bars.push(until(() => { const a = st().at, n = a !== was && (a & 15) === 0; was = a; return n; })); order.push("ABCD"[st().at >> 4]); }
+  check(`..PLAY on the song: its loops in turn, round and round, a loop after another in time (${order.join("")})`,
+        "ABCAABCAABCA".includes(order.join("")) && bars.slice(1).every((b) => Math.abs(b - 4800) < 12));
+  tap(B.REC, 60); check("..REC on the song: PICK A LOOP", words() === "PICK A LOOP" && st().rec === 0);
+  until(() => st().at === 5); turn(EN.K1, -4); const same = st().at >> 4; until(() => (st().at & 15) === 0);
+  check("..KNOB 1 while it plays: the loop chosen, when this one ends", st().sel === 0 && st().at >> 4 === 0 && same === 0);
+  tap(B.PLAY); render(5000);
+  // the same song on WRITE's staff, and kept over a power-off
+  const all = [0, 1, 2, 3].map(loop).join("|"), kept = new Uint8Array(mem.buffer, ex.web_nor(), ex.web_nor_size()).slice();
+  goMode(13); render(2300); shot("loops_write");
+  check("..the same notes on WRITE's staff", ex.web_kid_wnote(0, 0) === 8 && ex.web_kid_wnote(1, 0) === 15 && ex.web_kid_wat() === 0);
+  goMode(14); render(300);
+  const e3 = (await WebAssembly.instantiate(fs.readFileSync(wasmPath), {})).instance.exports;
+  e3._initialize(); new Uint8Array(e3.memory.buffer, e3.web_nor(), e3.web_nor_size()).set(kept); e3.web_boot();
+  const r3 = (ms) => { for (let k = 0; k < ms * 44.1; k += 128) e3.web_render(128); };
+  r3(6000); e3.web_buttons(1 << B.SAVE); r3(60); e3.web_buttons(0); r3(300);
+  let off = 0; for (let c = 0; c < 64; c++) for (let j = 0; j < 4; j++) off += e3.web_kid_step(c, j) !== ex.web_kid_step(c, j);
+  check(`..kept over a power-off, notes, holds and song (${off} differences)`, (e3.web_kid_loops() & 1) === 1 && off === 0 && [0, 1, 2, 0, -1].every((l, i) => e3.web_kid_song_at(i) === l + 1));
+  tap(B.REC, 2300); const gone = /^[ .]+$/.test(loop(0)); tap(B.ARP);
+  check("..REC held on a loop empties it, and ARP brings it back", gone && all === [0, 1, 2, 3].map(loop).join("|"));
+  // a song as releases before LOOPS kept it: version 4, a column a beat, two notes each; a beat is two steps now
+  const bits = []; const put = (v, n) => { for (let i = 0; i < n; i++) bits.push((v >> i) & 1); };
+  put(4, 4); put(1, 8); put(2, 8); put(0, 8); put(8, 5); put(3, 5);
+  for (let c = 0; c < 32; c++) put(c === 0 ? 8 * 28 : c === 1 ? 1 * 784 + 8 * 28 + 12 : c === 9 ? 15 * 28 : 0, 13);
+  while (bits.length < 58 * 8) bits.push(0);
+  for (let i = 0; i < 58; i++) ex.web_kid_song_bytes(i, bits.slice(i * 8, i * 8 + 8).reduce((a, b, k) => a | (b << k), 0));
+  ex.web_kid_song_bytes(9999, 0);
+  check(`..an older release's song: its pages are the loops, a beat a note (${loop(0)}; ${loop(1)})`,
+        loop(0) === "7 - 7+1:11 -+1:- . . . . . . . . . . . ." && loop(1) === ". . 14 - . . . . . . . . . . . ." && song() === "AB" && ex.web_kid_wbeat() === 3);
+  turn(EN.K1, 9); tap(B.REC, 2300); ex.web_kid_view(0); goMode(0); ex.web_kid_friend_set(0); render(2500);
 }
 
 for (const r of [EN.K1, EN.K2, EN.K3, EN.K4, EN.ALGO, EN.SELECT]) { ex.web_enc(r, 3); render(200); }

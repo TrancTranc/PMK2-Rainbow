@@ -384,8 +384,12 @@ static void arp_tick(track_t *t, uint32_t n) { arp_step(t, n, n); }
 /* -------------------------------------------------------- note input --- */
 /* the length of step idx in samples: SWING (the track's + the global, at most 100) makes the even steps longer
  * and the odd ones shorter, so every odd step starts late */
+static volatile uint8_t sl_even;                /* Rainbow mode's songs: tracks 1..3 are eighths, never swung: the drums'
+                                                 * swung 1/16 pairs last as long */
 static uint32_t step_samples(const track_t *t, uint32_t period, uint32_t idx)
 {
+    if (sl_even && trk_index(t) < 3u)
+        return period;
     return swing_step_len(t, period, idx);   /* core.h: own + global, at most 100 */
 }
 
@@ -785,9 +789,25 @@ static void keyboard_block(void)
 }
 
 /* -------------------------------------------------------- sequencer --- */
+/* Rainbow mode's LOOPS (kid_loops.c): tracks 1..3 hold four loops of 16 steps, and play the ones in sl_list in turn, round
+ * and round. A change of the list is heard at the end of the loop that plays */
+static volatile uint8_t sl_n;                   /* loops in the list, 0: off (the steps in order, as ever) */
+static uint8_t sl_list[8];                      /* 0..3 */
+static uint8_t sl_at[3];                        /* the place each track plays, 0xFF: the first one next */
+static __attribute__((noinline)) void seq_loop(track_t *t)      /* a loop ended: the next one */
+{
+    uint32_t i = trk_index(t), at;
+    if (i >= 3u)
+        return;
+    at = sl_at[i] == 0xFFu ? 0u : (sl_at[i] + 1u) % sl_n;
+    sl_at[i] = (uint8_t)at;
+    t->seq_idx = (uint16_t)((sl_list[at] & 3u) * 16u);
+}
+
 static void seq_start(void)
 {
     uint32_t i;
+    sl_at[0] = sl_at[1] = sl_at[2] = 0xFF;
     motion_begin();
     chain_start();
     for (i = 0; i < NTRK; i++) {                   /* every track from its step 0, together */
@@ -963,6 +983,8 @@ static void seq_tick(track_t *t, uint32_t n)
             break;
         t->seq_pos = t->seq_pos >= 0x7FFFFFFFu ? (chain.running ? chain.carry : 0u) : t->seq_pos - cur_len;
         t->seq_idx = (uint16_t)((t->seq_idx + 1u) % (len ? len : 1u));
+        if (sl_n && !(t->seq_idx & 15u))
+            seq_loop(t);
         rec_hold(t, t->seq_idx, len ? len : 1u);
         {
             const step_t *s = &seq_steps(t)[t->seq_idx];

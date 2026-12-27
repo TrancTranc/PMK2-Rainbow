@@ -2394,8 +2394,19 @@ def icon_gift():                                                 # the menu's SU
     return p.done()
 
 
+def icon_loops():                                                # LOOPS: four cards, one of them playing
+    p = Pic()
+    for x, y, c in ((4, 6, "lime"), (26, 6, "pink"), (4, 27, "sky"), (26, 27, "gold")):
+        p.rect(x, y, x + 18, y + 17, c)
+    p.poly([(10, 9), (10, 20), (18, 14)], "white")
+    p.ell(35, 14, 4, 4, "red")
+    p.rect(7, 32, 12, 34, "white"); p.rect(14, 37, 19, 39, "white")
+    p.rect(29, 37, 34, 39, "white"); p.rect(36, 32, 41, 34, "white")
+    return p.done()
+
+
 ICONS = [icon_one, icon_choir, icon_strum, icon_accordion, icon_guess, icon_follow, icon_chords, icon_copy, icon_echo,
-         icon_hilo, icon_lab, icon_grid, icon_make, icon_write, icon_gift]
+         icon_hilo, icon_lab, icon_grid, icon_make, icon_write, icon_gift, icon_loops]
 
 
 # order = the firmware's (kid.c KID_SOUND)

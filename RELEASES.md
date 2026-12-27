@@ -22,7 +22,11 @@ website, the installer and the browser version, and makes a GitHub release with 
   dial and press HOME again.
 - ALGORITHM stays inside the place you picked and shows its pictures along the top, so a game never turns up in the
   middle of playing a friend. Each place opens where you left it.
-- MY BEAT and WRITE are together in SONG. SAVE still goes straight to WRITE and back.
+- MY BEAT and WRITE are together in SONG, with a new one between them: LOOPS. Press REC, count 1 2 3 4 and play, and what you
+  played goes round and round. REC again adds another friend on top.
+- LOOPS has four cards, A B C D. KNOB 1 picks one, KNOB 4 puts it on the end of your song, and ARP takes back a recording
+  that went wrong. WRITE shows the same song on its staff, so one wrong note is easy to fix.
+- Songs you already wrote are still there, a page to a loop. SAVE goes straight to your song and back.
 - What HOME did in four places is a tap of REC now: BEFORE and AFTER in the SOUND LAB, a surprise in MY FRIEND, wiping a
   drum in MY BEAT and a column in WRITE. Holding REC for 2 seconds still starts a new one.
 - The beat stops when a game starts. In most of them PLAY means hear it again, so there was no way to turn it off. An

@@ -13,7 +13,7 @@ at the next power-on.
 | --- | --- |
 | Keys | Play the friend's sound. The note's letter shows big in the band at the bottom, in its own color, and the friend hops. A music staff drops in at the top and writes the note (see below). |
 | PRESETS | Next or previous friend (103 of them, and a secret one; each with its own picture, sound, home sky and favorite beat). The ones the child made in MY FRIEND come one step left of DUCKY. |
-| ALGORITHM | How the keys play, one step per turn, inside the place HOME's menu went to ([below](#the-menu)). PLAY has MY FRIEND, SOUND LAB, 1 FRIEND, 3 FRIENDS, STRUM and ACCORDION. GAMES has GUESS, FOLLOW, CHORDS, COPY ME, ECHO BEAT and HIGH OR LOW. SONG has MY BEAT and WRITE. |
+| ALGORITHM | How the keys play, one step per turn, inside the place HOME's menu went to ([below](#the-menu)). PLAY has MY FRIEND, SOUND LAB, 1 FRIEND, 3 FRIENDS, STRUM and ACCORDION. GAMES has GUESS, FOLLOW, CHORDS, COPY ME, ECHO BEAT and HIGH OR LOW. SONG has MY BEAT, LOOPS and WRITE. |
 | SELECT | The beat slower or faster (SLOW, WALK, FAST). |
 | KNOB 1 | Big and small. Low notes make a big friend, high notes a small one. OCT- and OCT+ do the same. In the games (GUESS to HIGH OR LOW) none of them change it, and it is as you left it when you come out. |
 | KNOB 2 | Day to night. The sky darkens, the sun sets, the moon comes out, and the sound gets softer and darker. |
@@ -29,9 +29,9 @@ at the next power-on.
 | PLAY | Starts and stops the beat: drums and a bass line that is always in key, so anything played fits. The friend dances. |
 | SEQ | The next beat (21): DANCE, MARCH, SPOOKY, ROCK, DISCO, HIP HOP, TRAIN, SAMBA, REGGAE, LULLABY, HOEDOWN, LOFI, ACID, POLKA, BOSSA, FUNK, SKA, TRAP, SALSA, SHUFFLE, BREAK (Felucca's own drum loop, played back as it was made, at 120 BPM). Then MY BEAT, once the child has made one. |
 | ARP | Sparkle: a held key plays up and down by itself. In ACCORDION it has three settings, one a press: SPARKLE TUNE (the white keys sparkle while the black keys' chords hold steady), SPARKLE ALL (the chords sparkle too) and off. |
-| REC | In SOUND LAB, MY FRIEND, MY BEAT and WRITE it does something else (see each). Everywhere else, the next sky (rainbow, stars, hearts, bubbles, flowers, confetti, clouds, snow, autumn leaves, desert, the street, under the sea, rain, fireworks, and the secret northern lights), with confetti. |
+| REC | In SOUND LAB, MY FRIEND, MY BEAT, LOOPS and WRITE it does something else (see each). Everywhere else, the next sky (rainbow, stars, hearts, bubbles, flowers, confetti, clouds, snow, autumn leaves, desert, the street, under the sea, rain, fireworks, and the secret northern lights), with confetti. |
 | HOME | The menu: PLAY, GAMES, SONG or a SURPRISE friend ([below](#the-menu)). Held for 1 second it opens the grown-ups' VOLUME instead (below). |
-| SAVE | WRITE: write your own song (below). SAVE again goes back to playing. |
+| SAVE | Your own song, in [LOOPS](#loops) or WRITE (below), whichever was open last. SAVE again goes back to playing. |
 | HOME held 1 s, then OCT- / OCT+ | The grown-ups' VOLUME: the most the MASTER knob can give (below). |
 | HOME held 1 s, then ALGORITHM | The grown-ups' NAME: the name the hello greets (below). |
 | HOME held 1 s, then KNOB 4 | The HAT: ten hats (party, crown, top hat, rainbow bucket, wizard, beanie, western, chef, propeller, flowers) any friend can wear, or none; the band names it. Kept over power-off. Each friend's hat sits on whatever counts as its head (found from the picture: the first row wide enough to be a head, so ears, horns and a whale's spout are passed over; a few placed by hand), sized to that head, and may rise above the picture. (On the SMK-37: not yet.) |
@@ -53,12 +53,12 @@ opens on the place the child is in, so HOME twice changes nothing.
 | --- | --- | --- |
 | C | PLAY | MY FRIEND, SOUND LAB, 1 FRIEND, 3 FRIENDS, STRUM, ACCORDION |
 | D | GAMES | GUESS, FOLLOW, CHORDS, COPY ME, ECHO BEAT, HIGH OR LOW |
-| E | SONG | MY BEAT, WRITE |
+| E | SONG | MY BEAT, LOOPS, WRITE |
 | F | SURPRISE | A surprise friend, with confetti |
 
 ALGORITHM stays inside a place, and shows its pictures in a strip at the top for 2 seconds. Each place opens where it was left,
 until the FM-1 is switched off. The beat stops when a game starts, since PLAY means "hear it again" in most of them. A game waits
-while the menu is open. SAVE is still the short way to WRITE and back. An idea from TrancTranc on GitHub.
+while the menu is open. SAVE is still the short way to your song and back. An idea from TrancTranc on GitHub.
 
 How it works: `firmware/src/kid_menu.c` is the menu and `kid_menu_ui.c` the picture. It takes 16 bytes of memory. Its words are
 English in the translated versions for now. On the SMK-37 it builds, but nobody has tried it there.
@@ -226,35 +226,66 @@ after 6 seconds of quiet and starts again from the left. The big
 letter stays in the band. The clef is the treble clef of the FreeSerif font (GNU FreeFont, GPL-3.0 or later), scaled down to a bitmap in
 `tools/gen_kid_art.py`.
 
+## LOOPS
+
+The second picture in SONG. SAVE opens it from anywhere too (or WRITE, if that was open last). Play something and it becomes a
+loop; put the loops in a row and it's a song. There are four, A, B, C and D, each 8 beats long, and a card for each shows its
+notes in their colors and the friends playing them.
+
+| In LOOPS | What happens |
+| --- | --- |
+| REC | Counts 1 2 3 4, then records what you play, once round. Then it stops recording and plays it back, round and round. |
+| REC, while it plays | Records another layer over the first, starting right away. REC again stops early. |
+| REC held 2 s | Empties the loop. With the song chosen: a new song. |
+| Keys | Play the friend. Nothing is written unless REC is on, so there's no harm in trying things out. |
+| KNOB 1, OCT- / OCT+ | The next loop. After D comes the song. While it plays, the next one waits for this one to end. |
+| PLAY | Plays the loop, or the song, round and round. PLAY again stops. |
+| KNOB 4 | Right puts the loop on the end of the song, left takes the last one off. There's room for eight. Until you turn it, the song is every loop with something in it, in order. |
+| ARP | Takes the last recording away. ARP again brings it back. It's lit when there is one. |
+| PRESETS, SEQ, SELECT | The friend, the beat under it, the speed. Without a beat, a click keeps time while it records. |
+
+Notes land on the nearest eighth note and last as long as the key was held. Three can sound at once in a loop; a fourth takes
+the last one's place. The band has up to three friends, as in WRITE. The idea of cards and a song strip is from TrancTranc on
+GitHub.
+
+How it works: `firmware/src/kid_loops.c` is the sound and `kid_loops_ui.c` the picture. The four loops are the 64 steps of a
+Felucca pattern, and `seq.c` (`sl_list`) jumps from loop to loop at every 16th. It takes about 600 bytes of memory. Its words are
+English in the translated versions for now. On the SMK-37 it builds, but nobody has tried it there.
+
 ## WRITE: your own song
 
-The second picture in SONG, or SAVE from anywhere.
+The third picture in SONG. It writes the same song as [LOOPS](#loops), a note at a time: a page is a loop, so A is the first
+page and D the fourth. Turn ALGORITHM from one to the other and you stay at the same loop.
 
-An idea from u/lastapoc on r/MVaveFM1 ("Mario Paint music mode"): SAVE opens a big staff for writing a song with the
+An idea from u/lastapoc on r/MVaveFM1 ("Mario Paint music mode"): a big staff for writing a song with the
 friends, the way Mario Paint's composer did, and plays it back.
 
 | In WRITE | What happens |
 | --- | --- |
-| Keys | Write a note in the yellow column (a drum friend's keys write its drums, as they play them): the friend being written with, in a ball of the note's color. It plays as it lands, and the column moves on when the key is let go. Two keys together make a chord (two notes in a column). The same key again takes its note out. |
+| Keys | Write a note in the yellow column (a drum friend's keys write its drums, as they play them): the friend being written with, in a ball of the note's color. It plays as it lands, and the column moves on when the key is let go. Keys together make a chord (up to three notes in a column). The same key again takes its note out. |
 | PRESETS | The friend to write with (shown in the band). A song has a band of up to three friends; a fourth takes the place of the one used least (its notes become the new friend's). |
 | OCT- / OCT+ | Move the yellow cursor back and forward (32 columns, 4 pages of 8). While stopped, the keys for the selected column's notes light up. |
 | REC | Wipes the column. While the song plays, it wipes the column that is playing. |
 | PLAY | Plays the song from the start, in a loop: the column turns green, its notes' keys light up, and the friend of each note hops along over it. PLAY again stops. On a song with nothing written yet, the loop is two bars, to play into (below). |
-| Keys, while it plays | Loop and layer: a key is written where the beat is (into the nearest column), and is heard the next time round. The band says LOOP. PRESETS picks another friend for the next layer (up to three friends, two notes a column). A note is only added while it plays; REC wipes the column being played. |
+| Keys, while it plays | Loop and layer: a key is written where the beat is (into the nearest column), and is heard the next time round. The band says LOOP. PRESETS picks another friend for the next layer (up to three friends, three notes a column). A note is only added while it plays; REC wipes the column being played. |
 | SEQ | A beat under it: none, then each of the 21 (drums only). |
 | SELECT | Slower or faster. |
 | REC held 2 s | A new, empty song. |
 | SAVE | Back to playing. |
+
+A column is a beat. Notes that LOOPS recorded between two beats show as small balls between two columns. REC wipes them with
+the column before them.
 
 A saved song names its band and beat by numbers that never change (`SAVE_ID` in `gen_kid_art.py`, `KW_BEAT_ID` in
 `kid.c`; mentoc3000's idea), so new friends and beats can join the lists without changing old songs. A new one takes
 the next unused number, and a removed one's number is never used again. Opening WRITE with a full band of three that
 doesn't include the friend you came in with writes with one of the band, so no friend is swapped out.
 
-The song is kept when the FM-1 is switched off: in 58 bytes of the settings that no engine uses (`favorites.factory[14]` and
-`[15][0..25]`), so it never touches your projects or the autosave. It is written about 4 seconds after the last change (while
-stopped) and when WRITE is left. A column is a beat (a quarter note); each friend plays on its own track (tracks 1 to 3, the
-drums on 4), through Felucca's own sequencer.
+The song is kept when the FM-1 is switched off, in 201 bytes of the settings that no engine uses (`kw_byte` in `kid.c`), so it
+never touches your projects or the autosave. It is written about 4 seconds after the last change (while stopped) and when LOOPS
+or WRITE is left. Songs from before LOOPS open as they were, their four pages as the four loops. Going back to an older release,
+the song isn't there. Each friend plays on its own track (tracks 1 to 3, the drums on 4), through Felucca's own sequencer, in
+eighth notes. A swung beat swings the drums only.
 
 ## Low battery
 
@@ -645,6 +676,8 @@ still not smooth: draw the still parts (sky, rainbow, grass) once and redraw onl
   connection. If it feels slow on the device, the first thing to try is drawing only the friend's area.
 - The volume steps (`KID_VOL_CAP` in `kid.c`, 8 steps of about 3 dB) and the limiter's ceiling (`KID_LIM_X2`): check that the middle steps feel right on the speaker and the headphones.
 - The staff drawing on the animated skies (it adds the panel's pixels to each redraw).
+- LOOPS: does the count-in feel right, do the notes land where they were played, and does the white line move smoothly
+  while three friends play?
 - Loop and layer in WRITE: a key lands in the nearest beat's column, judged from the screen's frame clock, so on the device a
   frame's delay (about 30 ms) is the most it can be off. If notes land a column late at fast tempos, the rounding point
   (the half beat, `kw_notes`) is the thing to move.
