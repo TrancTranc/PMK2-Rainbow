@@ -523,7 +523,12 @@ EXPORT uint32_t web_kid_mode(void) { return kid.mode | (uint32_t)kw.on << 8 | (u
 EXPORT int32_t web_kid_oct(void) { return kid.oct * 16 + song.octave; }            /* (kid_test.mjs: the friend's octave, and the keys') */
 EXPORT uint32_t web_kid_wat(void) { return (uint32_t)kw_at(); }
 EXPORT uint32_t web_kid_wlen(void) { return kw_len(); }                               /* (kid_test.mjs: WRITE's loop, in columns) */
-EXPORT uint32_t web_kid_wnote(uint32_t c, uint32_t j) { return kw.note[c % KW_COLS][j & 1u]; }
+EXPORT uint32_t web_kid_wnote(uint32_t c, uint32_t j) { return kw.note[2u * (c % KW_COLS)][j % KW_NOTES]; }   /* (.. a column's notes: its beat) */
+EXPORT uint32_t web_kid_step(uint32_t c, uint32_t j) { return j < KW_NOTES ? kw.note[c % KW_STEPS][j] : kw.held[c % KW_STEPS]; }   /* (.. a step's, then its holds) */
+EXPORT uint32_t web_kid_loops(void) { return (uint32_t)KL_ON() | (uint32_t)lp.sel << 4 | (uint32_t)lp.loop << 8 | (uint32_t)lp.rec << 12 | (uint32_t)seq_counting() << 16 | (uint32_t)trk[0].seq_idx << 20; }   /* (LOOPS) */
+EXPORT uint32_t web_kid_song_at(uint32_t i) { uint8_t l[8]; uint32_t n = kid_loops_list(l); return i < n ? l[i] + 1u : 0u; }   /* (.. its song) */
+EXPORT void web_kid_song_bytes(uint32_t i, uint32_t v) { if (i < KW_BYTES) *kw_byte(i) = (uint8_t)v; else { kw_unpack(); kw_commit(); } }   /* (.. a song as an older release saved it) */
+EXPORT void web_kid_view(uint32_t loops) { kw.loops = loops != 0u; }   /* (.. the screen SAVE opens) */
 EXPORT uint32_t web_kid_wbeat(void) { return kw.beat; }                             /* (kid_test.mjs: WRITE's beat) */
 EXPORT void web_kid_win(void) { kid_win(0); }                                         /* (kid_test.mjs: a game won) */
 EXPORT uint32_t web_kid_hat(void) { return KID_HAT; }

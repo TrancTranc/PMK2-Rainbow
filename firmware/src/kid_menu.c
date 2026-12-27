@@ -3,20 +3,21 @@
 /* Rainbow mode's menu (kid.c includes this; kid_menu_ui.c draws it). HOME opens it: three places and a surprise.
  *   PLAY      MY FRIEND, SOUND LAB, 1 FRIEND, 3 FRIENDS, STRUM, ACCORDION
  *   GAMES     GUESS, FOLLOW, CHORDS, COPY ME, ECHO BEAT, HIGH OR LOW
- *   SONG      MY BEAT, WRITE
+ *   SONG      MY BEAT, LOOPS, WRITE
  *   SURPRISE  a surprise friend
  * The keys C D E F pick one (any octave, the middle ones lit); or ALGORITHM, PRESETS or SELECT turns to one, and HOME or
  * PLAY goes there. It opens on the place the child is in, so HOME twice changes nothing. A place opens where it was left,
  * and ALGORITHM stays inside it (kn_turn): its pictures show in a strip at the top for a moment */
-#define KM_WRITE KM_COUNT               /* WRITE is not one of kid.mode's: it is over one (kw.on) */
+#define KM_WRITE KM_COUNT               /* WRITE and LOOPS are not kid.mode's: they are over one (kw.on, KL_ON) */
+#define KM_LOOPS (KM_COUNT + 2)         /* (their pictures' places too: gen_kid_art.py ICONS) */
 #define KN_STRIP_MS 1800u
 #define KN_KEYS (1u << 7 | 1u << 9 | 1u << 11 | 1u << 12)      /* C4 D4 E4 F4 */
 enum { KN_PLAY, KN_GAMES, KN_SONG, KN_SURPRISE, KN_COUNT };
 
 static const uint8_t KN_LIST[3][6] = {{KM_MAKE, KM_LAB, KM_ONE, KM_CHOIR, KM_STRUM, KM_ACCORD},
                                       {KM_GUESS, KM_FOLLOW, KM_CHORDS, KM_COPY, KM_ECHO, KM_HILO},
-                                      {KM_GRID, KM_WRITE}};
-static const uint8_t KN_LEN[3] = {6, 6, 2};
+                                      {KM_GRID, KM_LOOPS, KM_WRITE}};
+static const uint8_t KN_LEN[3] = {6, 6, 3};
 
 static struct {
     uint8_t on, sel;                    /* open; the one chosen (KN_*) */
@@ -25,11 +26,11 @@ static struct {
     uint32_t strip_ms;                  /* the strip since (fm1_ms | 1), 0 none */
 } kn = {.place = {KM_ONE, KM_GUESS, KM_GRID}};
 
-static uint32_t kn_now(void) { return kw.on ? KM_WRITE : kid.mode; }
+static uint32_t kn_now(void) { return KL_ON() ? KM_LOOPS : kw.on ? KM_WRITE : kid.mode; }
 
 static uint32_t kn_sec(uint32_t m)
 {
-    return m == KM_GRID || m == KM_WRITE ? KN_SONG : m >= KM_GUESS && m <= KM_HILO ? KN_GAMES : KN_PLAY;
+    return m == KM_GRID || m == KM_WRITE || m == KM_LOOPS ? KN_SONG : m >= KM_GUESS && m <= KM_HILO ? KN_GAMES : KN_PLAY;
 }
 
 static void kn_strip(int on)
@@ -39,18 +40,24 @@ static void kn_strip(int on)
     kid.full = 1;
 }
 
-static void kn_to(uint32_t m)                   /* to mode m, or WRITE */
+static void kn_to(uint32_t m)                   /* to mode m, LOOPS or WRITE */
 {
+    uint32_t sg = m == KM_WRITE || m == KM_LOOPS;
     if (m == kn_now())
         return;
-    if (kw.on)
+    if (kw.on) {
+        if (sg)
+            kid_loops_swap();                   /* (LOOPS and WRITE: the same loop on both) */
         kw_leave();
-    if (kid.mode != (m == KM_WRITE ? (uint32_t)KM_GRID : m))
-        kid_mode_set(m == KM_WRITE ? (uint32_t)KM_GRID : m);
-    if (m == KM_WRITE)
+    }
+    if (kid.mode != (sg ? (uint32_t)KM_GRID : m))
+        kid_mode_set(sg ? (uint32_t)KM_GRID : m);
+    if (sg) {
+        kw.loops = m == KM_LOOPS;
         kw_enter();
+    }
     kid_hint(KH_CHORD);
-    kid.help_ms = kw.on ? 0u : fm1_ms | 1u;     /* .. and how it plays, on a card */
+    kid.help_ms = m == KM_WRITE ? 0u : fm1_ms | 1u;     /* .. and how it plays, on a card */
     kn_strip(1);
 }
 
@@ -91,7 +98,7 @@ static void kid_menu_open(void)
     kw.clear_on = kg.clear_on = mk.rec_on = 0;
     kn.place[kn_sec(kid.mode)] = kid.mode;
     if (kw.on)
-        kn.place[KN_SONG] = KM_WRITE;
+        kn.place[KN_SONG] = (uint8_t)kn_now();
     kn.on = 1;
     kn.sel = (uint8_t)kn_sec(kn_now());
     kid.help_ms = 0;

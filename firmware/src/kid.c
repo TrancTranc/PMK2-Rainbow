@@ -31,7 +31,8 @@
  *   REC         the next sky (rainbow, stars, hearts, bubbles, flowers, confetti, clouds, snow, leaves, desert), with
  *               confetti
  *   HOME        the menu: PLAY, GAMES, SONG, or a surprise friend; ALGORITHM stays inside a place (kid_menu.c)
- *   SAVE        WRITE: the child writes a song on a big staff, each note a friend (kw_*, below); SAVE again, back
+ *   SAVE        LOOPS (kid_loops.c) or WRITE, the one used last: the child's own song (kw_*, below), recorded, or written
+ *               on a big staff, each note a friend; SAVE again, back
  *   THE STAFF   a treble clef drops in at the top when the child plays, and writes the notes as coloured noteheads, up to 8,
  *               chords stacked, black keys with a # or a b as the band spells them, ledger lines, 8VA / 8VB over the
  *               staff for the octave (OCT); each note's value by how long it was held against the beat (a sixteenth ..
@@ -512,7 +513,8 @@ enum { KH_NONE, KH_SIZE, KH_NIGHT, KH_ECHO, KH_WIGGLE, KH_SPEED, KH_CHORD, KH_SP
        KH_LOOK, KH_HAT, KH_STARS, KH_NEWHAT, KH_NEWFRIEND, KH_NEWSKY, KH_NOTES, KH_STAFF, KH_KEY, KH_ABOUT,
        KH_BRIGHT, KH_SHAPE, KH_TWINKLE, KH_WOBBLE, KH_BEFORE, KH_AFTER,   /* (the SOUND LAB's, kid_lab.c) */
        KH_KIT, KH_SWING, KH_NEWBEAT,                                       /* (MY BEAT's, kid_grid.c) */
-       KH_COLOR, KH_WEAR, KH_SKY, KH_SOUND, KH_BODY, KH_FACE, KH_BYE, KH_NEWONE, KH_NOROOM };   /* (MY FRIEND's, kid_make.c:
+       KH_COLOR, KH_WEAR, KH_SKY, KH_SOUND, KH_BODY, KH_FACE, KH_BYE, KH_NEWONE, KH_NOROOM,
+       KH_LOOP };   /* (MY FRIEND's, kid_make.c:
                                                   * the first six in kid_make_turn's order) */
 enum { KB_NAME, KB_NOTE, KB_HINT, KB_CHORD };
 /* ALGORITHM: how the keys play (kid_mode_set). CHOIR: three friends sing a chord; STRUM: an Omnichord (seq.c
@@ -542,7 +544,7 @@ static const char *const KID_HELP[KM_COUNT] = {
 #define KID_GAME() (kid.mode >= KM_GUESS && kid.mode <= KM_HILO && !kw.on)   /* GUESS .. HIGH OR LOW: the keys at OCT 0 */
 #define KID_LESSON_LEN 4u                /* CHORDS: chords a lesson (kid_lesson_chord), a bar each with the beat */
 static uint32_t kid_lesson_chord(uint32_t lesson, uint32_t i, uint32_t *root, char *name, uint32_t cap);
-_Static_assert(KID_ICON_N == KM_COUNT + 2, "a picture for each of ALGORITHM's modes, WRITE and SURPRISE (tools/gen_kid_art.py ICONS)");
+_Static_assert(KID_ICON_N == KM_COUNT + 3, "a picture for each of ALGORITHM's modes, WRITE, SURPRISE and LOOPS (tools/gen_kid_art.py ICONS)");
 
 /* the staff: what was played, as the heads of one entry (a key, or the keys of a chord pressed together) */
 #define KID_ST_N 8                      /* entries on the staff at most */
@@ -636,11 +638,14 @@ static struct {
     int16_t bx0, by0, bx1, by1;         /* the area the friends covered last frame */
 } kid = {1};
 
-/* WRITE (SAVE): the child's own song, as Mario Paint's composer did it. A column a beat, 32 of them (4 pages of 8), at most two
- * notes a column; each note is one of the band's three friends (a friend a track: trk[0..2], the drums on trk[3]),
- * the one PRESETS picked when it was written. PLAY plays the song in a loop (Felucca's own sequencer, a step a beat).
- * Kept in bytes of the settings no engine uses (kw_pack: favorites.factory[14][0..31], [15][0..25]) */
+/* The child's own song. It is four loops, A B C D, of 8 beats, two steps a beat: at most three notes a step, each one of the
+ * band's three friends (a friend a track: trk[0..2], the drums on trk[3]), the one PRESETS picked when it was written, and
+ * held on for as many steps as it lasts. Two screens show it. LOOPS (kid_loops.c) records what the child plays. WRITE, as
+ * Mario Paint's composer did it, writes it a note at a time: a column a beat, 32 of them, a loop a page.
+ * Kept in bytes of the settings no engine uses (kw_byte) */
 #define KW_COLS 32u
+#define KW_STEPS (2u * KW_COLS)
+#define KW_NOTES 3u                     /* notes a step */
 #define KW_PAGE 8u
 #define KW_SAVE_MS 4000u                /* saved this long after the last change (while stopped), and on leaving */
 static struct {
@@ -648,12 +653,16 @@ static struct {
     uint8_t bpm;                        /* WRITE's tempo, kept when the friend's beat takes over outside WRITE */
     uint8_t floor;                      /* the loop is at least this many columns (a new song played empty: two bars, to play into) */
     uint8_t band[3];                    /* the friend of each track 0..2, 0xFF none */
-    uint8_t note[KW_COLS][2];           /* (track << 5) | (key + 1), 0 empty */
+    uint8_t note[KW_STEPS][KW_NOTES];   /* (track << 5) | (key + 1), 0 empty; no gaps: the first ones first */
+    uint8_t held[KW_STEPS];             /* a bit a track: its notes of the step before go on (never a loop's first step) */
+    uint8_t loops;                      /* the screen is LOOPS, not WRITE's staff */
+    uint8_t ahead, ahead_step;          /* notes played a little early: they sound already, so the sequencer gets them once */
+                                        /* .. their step has begun (a bit a note[ahead_step]) */
     uint32_t edit_ms, clear_ms;
     uint32_t sig, col_ms;               /* the page drawn last; when the playing column changed */
     int16_t col, hx, hy;                /* the playing column drawn last (-1 none); where the hopping friend was */
     uint8_t hop_fr;                     /* the friend hopping along (the playing column's) */
-} kw = {.col = -1};
+} kw = {.col = -1, .loops = 1};
 
 /* ---------------------------------------------------------------- expansion packs
  * A pack is more friends for those who want them (Christmas ..): tools/make_pack.py makes one from tools/packs/NAME.py,
@@ -1698,9 +1707,13 @@ static int32_t kw_step(uint32_t key, uint32_t *sharp)          /* a key's staff 
     return ((int32_t)(n / 12u) - 5) * 7 + IDX[pc];
 }
 
-static uint8_t *kw_byte(uint32_t i)                             /* the 58 bytes it is kept in */
+/* the bytes it is kept in. The first 58 are where songs always were: favorites.factory[14], [15][0..25]. The rest are
+ * favorites.factory[2 .. 12][2 .. 15] (presets 16 .. 127: no engine has more than 12) */
+#define KW_BYTES (58u + 11u * 14u)
+static uint8_t *kw_byte(uint32_t i)
 {
-    return i < 32u ? &favorites.factory[14][i] : &favorites.factory[15][i - 32u];
+    return i < 32u ? &favorites.factory[14][i] : i < 58u ? &favorites.factory[15][i - 32u] :
+           &favorites.factory[2u + (i - 58u) / 14u][2u + (i - 58u) % 14u];
 }
 
 static void kw_bits_put(uint32_t *at, uint32_t v, uint32_t n)
@@ -1735,37 +1748,148 @@ static uint32_t kw_beat_of_id(uint32_t id)                       /* a saved beat
     return 0;
 }
 
-/* the song into its bytes: a version (4 bits), the band (3 x 7: save IDs, 0 none), the tempo ((BPM - 60) / 5), the beat (its save ID, 0 none; 5 bits),
- * then each column as one number: ((track A * 3 + track B) * 28 + key A) * 28 + key B (keys + 1, 0 empty), 13 bits */
+static void kw_tail(uint32_t c, uint32_t s)                     /* track s holds nothing on from step c */
+{
+    for (c++; (c & 15u) && c < KW_STEPS && ((kw.held[c] >> s) & 1u); c++)
+        kw.held[c] &= (uint8_t)~(1u << s);
+}
+
+static uint32_t kw_own(uint32_t c, uint32_t s)                  /* track s has a note in step c */
+{
+    uint32_t j;
+    for (j = 0; j < KW_NOTES; j++)
+        if (kw.note[c][j] && (kw.note[c][j] >> 5) == s)
+            return 1;
+    return 0;
+}
+
+static void kw_take(uint32_t c, uint32_t j)                     /* note j of step c out, and what it held on */
+{
+    uint32_t s = kw.note[c][j] >> 5;
+    for (; j + 1u < KW_NOTES; j++)
+        kw.note[c][j] = kw.note[c][j + 1u];
+    kw.note[c][j] = 0;
+    if (!kw_own(c, s))
+        kw_tail(c, s);
+}
+
+/* track s's key k into step c. Its notes in one step last alike, and a new one ends the one before. A full step gives up
+ * its last note, the same friend's if it has one there. Where it went: j */
+static uint32_t kw_put(uint32_t c, uint32_t s, uint32_t k)
+{
+    uint8_t n = (uint8_t)(s << 5 | (k + 1u));
+    uint32_t j, own = kw_own(c, s);
+    for (j = 0; j < KW_NOTES; j++)
+        if (kw.note[c][j] == n)
+            return j;
+    if (kw.note[c][KW_NOTES - 1u]) {
+        for (j = KW_NOTES - 1u; j && own && (kw.note[c][j] >> 5) != s; j--)
+            ;
+        if (!own)
+            kw_take(c, j);
+        else
+            kw.note[c][j] = 0;
+    } else {
+        for (j = 0; kw.note[c][j]; j++)
+            ;
+    }
+    if (!own) {
+        kw_tail(c, s);
+        kw.held[c] &= (uint8_t)~(1u << s);
+    }
+    kw.note[c][j] = n;
+    return j;
+}
+
+static void kw_wipe(uint32_t c)                                 /* step c */
+{
+    uint32_t j;
+    for (j = 0; j < KW_NOTES; j++)
+        kw.note[c][j] = 0;
+    kw.held[c] = 0;
+    for (j = 0; j < 3u; j++)
+        kw_tail(c, j);
+}
+
+static uint32_t kw_step_keys(uint32_t c)                        /* step c's keys, a bit a key */
+{
+    uint32_t j, mask = 0;
+    for (j = 0; j < KW_NOTES; j++)
+        if (kw.note[c][j])
+            mask |= 1u << ((kw.note[c][j] & 31u) - 1u);
+    return mask;
+}
+
+/* LOOPS' song: the loops in the order they play. None put in order yet (n 0): each one that has notes, in turn */
+#define KL_SLOTS 8u
+static struct { uint8_t n, at[KL_SLOTS]; } ks;
+
+static uint32_t kw_check(uint32_t last)                          /* of the bytes before the last: never 0 */
+{
+    uint32_t i, c = 0x35u;
+    for (i = 0; i < last; i++)
+        c = (c * 33u + *kw_byte(i)) & 0xFFu;
+    return c ? c : 1u;
+}
+
+/* the song into its bytes: a version (4 bits), the band (3 x 8: save IDs, 0 none), the tempo ((BPM - 60) / 5), the beat (its
+ * save ID, 0 none; 5 bits), LOOPS' song (how many, 4 bits, and 8 x 2), then a step in 24: its notes (3 x 7: track * 28 +
+ * key + 1, 0 empty) and its holds; a check byte */
+#define KW_BITS (4u + 3u * 8u + 5u + 5u + 4u + KL_SLOTS * 2u + KW_STEPS * 24u)
+#define KW_LAST ((KW_BITS + 7u) / 8u)                             /* the check byte's place */
 static void kw_pack(void)
 {
     uint32_t at = 0, c, i;
-    kw_bits_put(&at, 4, 4);                                      /* (version 4: a band friend in 8 bits, packs' 128 ..; 3 and 2 had
-                                                                  * 7, 1 had 6; the beat in 5 bits since 3: 2 had 4) */
+    kw_bits_put(&at, 5, 4);                                      /* (versions 1 .. 4: a column a beat, two notes: kw_unpack_old) */
     for (i = 0; i < 3u; i++)
         kw_bits_put(&at, kw.band[i] == 0xFFu ? 0u : kid_save_id(kw.band[i]), 8);
     kw_bits_put(&at, (uint32_t)clamp((kw.bpm - 60) / 5, 0, 24), 5);
     kw_bits_put(&at, kw.beat ? KW_BEAT_ID[kw.beat - 1u] : 0u, 5);
-    for (c = 0; c < KW_COLS; c++) {
-        uint32_t a = kw.note[c][0], b = kw.note[c][1];
-        kw_bits_put(&at, (((a >> 5) % 3u * 3u + (b >> 5) % 3u) * 28u + (a & 31u)) * 28u + (b & 31u), 13);
+    kw_bits_put(&at, ks.n, 4);
+    for (i = 0; i < KL_SLOTS; i++)
+        kw_bits_put(&at, ks.at[i], 2);
+    for (c = 0; c < KW_STEPS; c++) {
+        for (i = 0; i < KW_NOTES; i++) {
+            uint32_t n = kw.note[c][i];
+            kw_bits_put(&at, n ? (n >> 5) * 28u + (n & 31u) : 0u, 7);
+        }
+        kw_bits_put(&at, kw.held[c], 3);
     }
+    *kw_byte(KW_LAST) = (uint8_t)kw_check(KW_LAST);
 }
 
-_Static_assert(4 + 3 * 8 + 5 + 5 + KW_COLS * 13 <= 58 * 8, "WRITE's song fits its 58 bytes");
+_Static_assert(KW_LAST < KW_BYTES, "the song fits its bytes");
 _Static_assert(KB_COUNT == sizeof KW_BEAT_ID, "every beat has a save ID (KW_BEAT_ID)");
+
+static void kw_unpack_old(uint32_t at)                           /* a song saved before LOOPS: 32 columns, two notes each, */
+{                                                                /* a beat long: a note, held on for the second step */
+    uint32_t c, j;
+    for (c = 0; c < KW_COLS; c++) {
+        uint32_t x = kw_bits_get(&at, 13), k[2], s[2];
+        k[1] = x % 28u;
+        k[0] = x / 28u % 28u;
+        s[0] = x / 784u / 3u;
+        s[1] = x / 784u % 3u;
+        for (j = 0; j < 2u && x < 9u * 784u; j++)
+            if (k[j] && kw.band[s[j]] != 0xFFu) {
+                kw_put(2u * c, s[j], k[j] - 1u);
+                kw.held[2u * c + 1u] |= (uint8_t)(1u << s[j]);
+            }
+    }
+}
 
 static void kw_unpack(void)
 {
     uint32_t at = 0, c, i, v, ver;
-    for (c = 0; c < KW_COLS; c++)
-        kw.note[c][0] = kw.note[c][1] = 0;
+    memset(kw.note, 0, sizeof kw.note);
+    memset(kw.held, 0, sizeof kw.held);
+    memset(&ks, 0, sizeof ks);
     kw.band[0] = kw.band[1] = kw.band[2] = 0xFF;
     kw.beat = 0;
     kw.floor = 0;
     ver = kw_bits_get(&at, 4);
-    if (ver < 1u || ver > 4u)                                     /* none yet (or another version): an empty song */
-        return;
+    if (ver < 1u || ver > 5u || (ver == 5u && *kw_byte(KW_LAST) != kw_check(KW_LAST)))
+        return;                                                  /* none yet (or damaged): an empty song */
     for (i = 0; i < 3u; i++) {
         v = kw_bits_get(&at, ver >= 4u ? 8u : ver >= 2u ? 7u : 6u);   /* (a song saved before 63 friends: 6 bits) */
         kw.band[i] = (uint8_t)(v ? kid_of_save_id(v) : 0xFFu);   /* (songs saved before release 12: the same numbers) */
@@ -1774,60 +1898,98 @@ static void kw_unpack(void)
     kw.bpm = (uint8_t)(60u + 5u * (v < 24u ? v : 24u));          /* (a damaged song: no faster than 180) */
     v = kw_bits_get(&at, ver >= 3u ? 5u : 4u);                   /* (a song saved before 16 beats: 4 bits) */
     kw.beat = (uint8_t)kw_beat_of_id(v);
-    for (c = 0; c < KW_COLS; c++) {
-        uint32_t x = kw_bits_get(&at, 13), kb = x % 28u, ka = x / 28u % 28u, s = x / 784u, sa = s / 3u, sb = s % 3u;
-        if (s > 8u || ka > 27u)
-            continue;
-        kw.note[c][0] = (uint8_t)(ka && kw.band[sa] != 0xFFu ? sa << 5 | ka : 0u);
-        kw.note[c][1] = (uint8_t)(kb && kw.band[sb] != 0xFFu ? sb << 5 | kb : 0u);
+    if (ver < 5u) {
+        kw_unpack_old(at);
+        return;
+    }
+    v = kw_bits_get(&at, 4);
+    ks.n = (uint8_t)(v <= KL_SLOTS ? v : 0u);
+    for (i = 0; i < KL_SLOTS; i++)
+        ks.at[i] = (uint8_t)kw_bits_get(&at, 2);
+    for (c = 0; c < KW_STEPS; c++) {
+        for (i = 0; i < KW_NOTES; i++) {
+            v = kw_bits_get(&at, 7);
+            if (v % 28u && v < 84u && kw.band[v / 28u] != 0xFFu)
+                kw_put(c, v / 28u, v % 28u - 1u);
+        }
+        kw.held[c] = (uint8_t)kw_bits_get(&at, 3);
     }
 }
 
-static uint32_t kw_len(void)                                    /* the song's length: to its last note, whole bars */
+static uint32_t kw_len(void)                                    /* WRITE's song, in columns: to its last note, whole bars */
 {
     uint32_t c, last = 0;
-    for (c = 0; c < KW_COLS; c++)
-        if (kw.note[c][0] | kw.note[c][1])
-            last = c + 1u;
+    for (c = 0; c < KW_STEPS; c++)
+        if (kw.note[c][0])
+            last = c / 2u + 1u;
     last = (last + 3u) & ~3u;
     last = last < 4u ? 4u : last;
     return last < kw.floor ? kw.floor : last;
 }
 
-static int kw_empty(void)
+static int kw_loop_empty(uint32_t l)                            /* loop l has no notes */
 {
     uint32_t c;
-    for (c = 0; c < KW_COLS; c++)
-        if (kw.note[c][0] | kw.note[c][1])
+    for (c = l * 16u; c < (l + 1u) * 16u; c++)
+        if (kw.note[c][0])
             return 0;
     return 1;
 }
 
-/* the song into the band's tracks: a step a beat (DIV 1/4), its notes as the keys play them (seq.c kb_map: a drum
- * friend's keys are its drums, not their pitches) */
+static int kw_empty(void) { return kw_loop_empty(0) && kw_loop_empty(1) && kw_loop_empty(2) && kw_loop_empty(3); }
+
+/* the song into the band's tracks: two steps a beat (DIV 1/8), its notes as the keys play them (seq.c kb_map: a drum
+ * friend's keys are its drums, not their pitches). Only what changed is written: the sequencer may be playing it */
 static void kw_commit(void)
 {
-    uint32_t s, c, j, len = kw_len();
+    uint32_t s, c, j;
     for (s = 0; s < 3u; s++) {
         track_t *t = &trk[s];
-        for (c = 0; c < NSTEP; c++) {
-            step_t *st = &t->step[c];
-            step_clear(st);
-            for (j = 0; c < KW_COLS && j < 2u; j++) {
+        for (c = 0; c < KW_STEPS; c++) {
+            step_t st;
+            memset(&st, 0, sizeof st);
+            step_clear(&st);
+            for (j = 0; j < KW_NOTES; j++) {
                 uint32_t n = kw.note[c][j], x;
-                if (n && (n >> 5) == s && (x = kb_map(t, (n & 31u) - 1u)) != KB_SILENT) {
-                    st->note[st->n++] = (uint8_t)x;
-                    st->time = ST_NOTE;
-                    st->vel = 100;
+                if (n && (n >> 5) == s && !(c == kw.ahead_step && ((kw.ahead >> j) & 1u)) &&
+                    (x = kb_map(t, (n & 31u) - 1u)) != KB_SILENT) {
+                    st.note[st.n++] = (uint8_t)x;
+                    st.time = ST_NOTE;
+                    st.vel = 100;
                 }
             }
             if (drum_track(t))
-                step_to_grid(st);                                 /* (a drum's own lane: a hit, as the grid has it) */
+                step_to_grid(&st);                                /* (a drum's own lane: a hit, as the grid has it) */
+            else if (!st.n && ((kw.held[c] >> s) & 1u))
+                st.time = ST_TIE;
+            if (memcmp(&t->step[c], &st, sizeof st)) {
+                fm1_irq_off();
+                t->step[c] = st;
+                fm1_irq_on();
+            }
         }
-        t->p[P_SLEN] = (int16_t)len;
-        t->p[P_SDIV] = 0;                                        /* 1/4: a column a beat */
+        t->p[P_SLEN] = (int16_t)(kw.loops ? KW_STEPS : 2u * kw_len());
+        t->p[P_SDIV] = 1;                                        /* 1/8 */
         t->p[P_SGATE] = 100;
     }
+}
+
+static void kw_ahead_poll(void)                                 /* the step of the notes played early has begun: they are its own now */
+{
+    if (kw.ahead && (!song.playing || trk[0].seq_idx == kw.ahead_step)) {
+        if (!song.playing && seq_counting())                     /* (LOOPS' count-in: its first step is still to come) */
+            return;
+        kw.ahead = 0;
+        kw_commit();
+    }
+}
+
+static void kw_early(uint32_t c, uint32_t j)                    /* note j of step c sounds already, before its step */
+{
+    if (kw.ahead_step != c)
+        kw.ahead = 0;
+    kw.ahead_step = (uint8_t)c;
+    kw.ahead |= (uint8_t)(1u << j);
 }
 
 static void kw_mark_dirty(void)
@@ -1876,8 +2038,8 @@ static void kw_stamp(uint32_t fr)
             song.sel = s;
             return;
         }
-    for (c = 0; c < KW_COLS; c++)
-        for (j = 0; j < 2u; j++)
+    for (c = 0; c < KW_STEPS; c++)
+        for (j = 0; j < KW_NOTES; j++)
             if (kw.note[c][j])
                 use[kw.note[c][j] >> 5]++;
     for (best = 3, s = 0; s < 3u && best == 3u; s++)
@@ -1893,6 +2055,9 @@ static void kw_stamp(uint32_t fr)
     song.sel = best;
     kw_changed();
 }
+
+static void kid_loops_open(void);
+static void kid_loops_close(void);
 
 static void kw_enter(void)
 {
@@ -1929,6 +2094,9 @@ static void kw_enter(void)
     if (kw.beat)
         kid.beat = (uint8_t)(kw.beat - 1u);
     kid_beat_load();                                              /* (the drums only, muted without a beat) */
+    kw.ahead = 0;
+    sl_even = 1;
+    kid_loops_open();
     kw_commit();
     kid.full = 1;
 }
@@ -1938,8 +2106,10 @@ static void kw_leave(void)
     uint32_t s;
     if (song.playing || chain_busy())
         transport_req = 2;
+    kid_loops_close();
     kw_save();
     kw.on = 0;
+    sl_even = 0;
     kw.floor = 0;
     kb_strum = kid.mode == KM_STRUM;
     kb_accord = kid.mode == KM_ACCORD;
@@ -1957,53 +2127,51 @@ static void kw_leave(void)
     kid.full = 1;
 }
 
-/* WRITE's keys: a key writes its note into the column (with the stamp friend), the same key again takes it out; the
- * column is left when every key is up */
+/* WRITE's keys: a key writes its note into the column (with the stamp friend), a beat long; the same key again takes it
+ * out; the column is left when every key is up */
 static void kw_notes(uint32_t notes)
 {
-    uint32_t k, j, at = kw.cur;
+    uint32_t k, j, at = kw.cur, early = 0;
     if (song.playing) {                                           /* playing: a key is written where the beat is (the nearest
                                                                    * column), to be heard the next time round: loop and layer */
         uint32_t len = kw_len(), bm = kid_beat_ms(), ph = (fm1_ms - kw.col_ms) * 256u / (bm ? bm : 500u);
-        at = ((uint32_t)kw_at() + (ph >= 128u ? 1u : 0u)) % len;
+        early = ph >= 128u;
+        at = ((uint32_t)kw_at() + early) % len;
     }
     for (k = 0; k < 27u; k++) {
-        uint8_t *col = kw.note[at], n = (uint8_t)(kw.stamp << 5 | (k + 1u));
+        uint8_t *st = kw.note[2u * at];
         if (!((notes >> k) & 1u))
             continue;
+        for (j = 0; j < KW_NOTES && (st[j] & 31u) != k + 1u; j++)
+            ;
         if (song.playing) {                                       /* (a note is added, never taken out, while it plays) */
-            for (j = 0; j < 2u && (col[j] & 31u) != k + 1u; j++)
-                ;
-            if (j < 2u && (col[j] >> 5) == kw.stamp)
+            if (j < KW_NOTES && (st[j] >> 5) == kw.stamp)
                 continue;
-            col[col[0] ? 1 : 0] = n;
+        } else if (j < KW_NOTES) {                                /* there already: out */
+            kw_take(2u * at, j);
+            kw.adv = 0;
             kw_changed();
             continue;
-        }
-        for (j = 0; j < 2u && (col[j] & 31u) != k + 1u; j++)
-            ;
-        if (j < 2u) {                                             /* there already: out */
-            col[j] = 0;
-            if (!j) {
-                col[0] = col[1];
-                col[1] = 0;
-            }
-            kw.adv = 0;
         } else {
-            col[col[0] ? 1 : 0] = n;                              /* (a third replaces the second) */
             kw.adv = 1;
         }
+        j = kw_put(2u * at, kw.stamp, k);
+        if (!kw_own(2u * at + 1u, kw.stamp))
+            kw.held[2u * at + 1u] |= (uint8_t)(1u << kw.stamp);   /* (a beat: two steps) */
+        if (early)
+            kw_early(2u * at, j);
         kw_changed();
     }
 }
 
 static void kw_clear(void)
 {
-    uint32_t c;
-    for (c = 0; c < KW_COLS; c++)
-        kw.note[c][0] = kw.note[c][1] = 0;
+    memset(kw.note, 0, sizeof kw.note);
+    memset(kw.held, 0, sizeof kw.held);
+    memset(&ks, 0, sizeof ks);
     kw.cur = 0;
     kw.floor = 0;
+    kw.ahead = 0;
     kw_changed();
 }
 
@@ -2819,6 +2987,7 @@ static void kid_game(int32_t lo)
 
 static uint32_t kid_lit_mask(uint32_t now);
 
+#include "kid_loops.c"                         /* LOOPS: the song recorded, a loop at a time */
 #include "kid_menu.c"                          /* HOME: PLAY, GAMES, SONG; ALGORITHM inside each */
 
 static int32_t kid_lit_key(uint32_t now)                         /* the key to light (GUESS's hint, FOLLOW's next), -1 */
@@ -2842,13 +3011,7 @@ static uint32_t kid_lit_mask(uint32_t now)
     if (kn.on)                                                   /* the menu: its keys blink, the chosen one's steady */
         return KN_KEYS & ((now / 300u) & 1u ? 0xFFFFFFFFu : 1u << (kn.sel == KN_SURPRISE ? 12u : 7u + 2u * kn.sel));
     if (kw.on) {
-        uint32_t mask = 0, j, column = (uint32_t)kw_at();
-        for (j = 0; j < 2u; j++) {
-            uint32_t key = kw.note[column][j] & 31u;   /* zero is empty, otherwise the key index plus one */
-            if (key)
-                mask |= 1u << (key - 1u);
-        }
-        return mask;
+        return kw.loops ? kid_loops_lit() : kw_step_keys(2u * (uint32_t)kw_at());
     }
     if (kid.mode == KM_GRID) {                                   /* MY BEAT: the chosen drum and its steps; the playing */
         uint32_t mask = 0, step = song.playing ? trk[3].seq_idx % KG_STEPS : KG_STEPS, p;   /* one the other way round */
@@ -2941,7 +3104,9 @@ static void kid_input(void)
                 kid.g_ms = fm1_ms;
                 break;
             }
-            if (song.playing || chain_busy()) {
+            if (KL_ON())                          /* LOOPS: (a count-in too) */
+                kid_loops_play();
+            else if (song.playing || chain_busy()) {
                 transport_req = 2;
             } else {
                 if (kid.mode == KM_CHORDS && !kw.on && kid.beat != KB_LOFI) {   /* CHORDS: practice over the LOFI beat */
@@ -2959,6 +3124,8 @@ static void kid_input(void)
             }
             break;
         case B_ARP:
+            if (KL_ON())                          /* LOOPS: the last take away, or back */
+                kid_loops_undo();
             if (kw.on || KG_ON())
                 break;
             kid.arp = (uint8_t)(kid.mode == KM_ACCORD && !drum_track(&trk[0]) ? (kid.arp + 1u) % 3u : !kid.arp);   /* (ACCORDION:
@@ -3009,6 +3176,8 @@ static void kid_input(void)
                 break;
             }
             if (kw.on) {
+                if (kw.loops)                     /* LOOPS: records (held on, the loop is emptied: kid_loops_poll) */
+                    kid_loops_rec();
                 kw.clear_on = 1;
                 kw.clear_ms = fm1_ms | 1u;
                 break;
@@ -3058,6 +3227,8 @@ static void kid_input(void)
                 kid_vol_step(b == B_OCTUP ? 1 : -1);
             else if (kid.mode == KM_HILO && !kw.on)   /* HIGH OR LOW: the answer (not the friend's size) */
                 kid_hilo_answer(b == B_OCTUP, fm1_ms);
+            else if (KL_ON())                     /* LOOPS: the loop before / after, then the song */
+                kid_loops_pick(b == B_OCTUP ? 1 : -1);
             else if (kw.on) {                     /* WRITE: the column back / on */
                 kw.cur = (uint8_t)((kw.cur + (b == B_OCTUP ? 1u : KW_COLS - 1u)) % KW_COLS);
                 kw.adv = 0;
@@ -3113,11 +3284,14 @@ static void kid_input(void)
         kid_menu_open();
         return;
     }
-    if (kw.on) {
+    if (KL_ON()) {
+        kid_loops_poll(notes, held);
+    } else if (kw.on) {
         if (kw.clear_on && !((held >> panel.btn[B_REC]) & 1u)) {   /* REC tapped: the column wiped (playing: that one) */
             uint32_t c = song.playing ? (uint32_t)kw_at() % KW_COLS : kw.cur;
             kw.clear_on = 0;
-            kw.note[c][0] = kw.note[c][1] = 0;
+            kw_wipe(2u * c);
+            kw_wipe(2u * c + 1u);
             kw_changed();
         }
         if (kw.clear_on && (fm1_ms | 1u) - kw.clear_ms > 2000u) {  /* REC held 2 s: a new song */
@@ -3128,8 +3302,9 @@ static void kid_input(void)
         }
         if (kw.dirty && !song.playing && fm1_ms - kw.edit_ms > KW_SAVE_MS)
             kw_save();
+        kw_ahead_poll();
     }
-    if (kw.on) {                                  /* WRITE: a key writes (kw_notes), the column is left when all are up */
+    if (kw.on && !kw.loops) {                     /* WRITE: a key writes (kw_notes), the column is left when all are up */
         if (notes)
             kw_notes(notes);
         if (kw.adv && !fm1_in.notes) {
@@ -3242,7 +3417,10 @@ static void kid_input(void)
         kid_hint(KH_STAFF);
     } else
 #endif
-    if (s != 0 && kid.mode == KM_MAKE && !kw.on) {                /* MY FRIEND: the color */
+    if (s != 0 && KL_ON()) {                                      /* LOOPS: the loop */
+        any = 1u;
+        kid_loops_pick(s > 0 ? 1 : -1);
+    } else if (s != 0 && kid.mode == KM_MAKE && !kw.on) {         /* MY FRIEND: the color */
         any = 1u;
         kid_make_turn(0, s);
     } else if (s != 0 && KG_ON()) {                     /* MY BEAT: big and small */
@@ -3316,7 +3494,10 @@ static void kid_input(void)
         kid_hat_step(s);
     } else
 #endif
-    if (s != 0 && kid.mode == KM_MAKE && !kw.on) {                /* MY FRIEND: the sound */
+    if (s != 0 && KL_ON()) {                                      /* LOOPS: the loop onto the song's end, or the last one off */
+        any = 1u;
+        kid_loops_song(s);
+    } else if (s != 0 && kid.mode == KM_MAKE && !kw.on) {         /* MY FRIEND: the sound */
         any = 1u;
         kid_make_turn(3, s);
     } else if (s != 0 && KG_ON()) {                     /* MY BEAT: swing */
@@ -3349,11 +3530,11 @@ static void kid_leds(void)
     uint32_t k, c, lit;
     for (k = 0; k < KX_BTNS; k++)
         led_put(nl, panel.btn[KID_FX_BTN[k]], kid_fx_led(k));
-    led_put(nl, panel.btn[B_ARP], kid.arp && !kw.on);
+    led_put(nl, panel.btn[B_ARP], kw.on ? kid_loops_led(0) : kid.arp);   /* (LOOPS: there is a take to undo) */
     led_put(nl, panel.btn[B_SEQ], (kid.mode == KM_FOLLOW || kid.mode == KM_CHORDS) && !kw.on);   /* (SEQ picks the song or
                                                   * the lesson there: lit, so it is easy to find; u/jrej) */
     led_put(nl, panel.btn[B_HOME], kn.on);
-    led_put(nl, panel.btn[B_REC], kl.before && !kw.on && !kn.on && (fm1_ms / 300u) & 1u);   /* (the SOUND LAB: BEFORE plays) */
+    led_put(nl, panel.btn[B_REC], kid_loops_led(1) || (kl.before && !kw.on && !kn.on && (fm1_ms / 300u) & 1u));   /* (LOOPS records; the SOUND LAB: BEFORE plays) */
     led_put(nl, panel.btn[B_SAVE], kw.on || mk.naming || (kid.mode == KM_MAKE && mk.changed && (fm1_ms / 300u) & 1u));   /* (WRITE:
                                                   * SAVE lit; MY FRIEND: blinking while there is something to keep) */
     if (kid.mode == KM_HILO && !kw.on && !kn.on && kid.h_state == HS_WAIT && (fm1_ms / 300u) & 1u) {   /* HIGH OR LOW: the */
@@ -4065,7 +4246,7 @@ static uint32_t kid_band_setup(uint32_t now)
         /* WRITE: the friend to write with, and a word */
         kf.band = KB_NAME;
         kf.txt = hint && kid.hint == KH_BEAT ? (kw.beat ? KID_BEATS[(kw.beat - 1u) % KB_COUNT].name : "NO BEAT") :
-                 hint && kid.hint == KH_NEWSONG ? "NEW SONG" : song.playing ? "LOOP" : "WRITE";
+                 hint && kid.hint == KH_NEWSONG ? "NEW SONG" : kw.loops ? kid_loops_word(hint) : song.playing ? "LOOP" : "WRITE";
         kf.bt.sc = str_len(kf.txt) * (4u * KID_ADV) - 4u <= 176u ? 4 : str_len(kf.txt) * (3u * KID_ADV) - 3u <= 176u ? 3 : 2;   /* (2: a translation) */
         kf.ink = KID_WHITE;
         kf.bg = RGB(150, 110, 230);
@@ -4135,7 +4316,7 @@ static uint32_t kid_band_setup(uint32_t now)
             v = (song.g[G_BPM] - 60) / 15;
             kf.txt = song.g[G_BPM] < 100 ? "SLOW" : song.g[G_BPM] > 135 ? "FAST" : "WALK";
             break;
-        case KH_CHORD: kf.txt = kw.on ? "WRITE" : KID_MODE_NAME[kid.mode % KM_COUNT]; v = -1; break;   /* (its picture: kid_band_icon) */
+        case KH_CHORD: kf.txt = kw.on ? KL_ON() ? "LOOPS" : "WRITE" : KID_MODE_NAME[kid.mode % KM_COUNT]; v = -1; break;   /* (its picture: kid_band_icon) */
         case KH_SPARKLE:
             v = kid.arp ? 8 : 0;
             if (kid.mode == KM_ACCORD && kid.arp)
@@ -5209,7 +5390,7 @@ static uint32_t kid_staff_setup(uint32_t now)
         kid.help_ms = 0;                                  /* (the card goes after a while, or at the first key; signed:
                                                            * a frame's now can be a moment before the turn) */
     if (kid.help_ms) {                                    /* ALGORITHM's card: its lines, centred in the panel */
-        const char *p = KID_HELP[kid.mode % KM_COUNT];
+        const char *p = KL_ON() ? KL_HELP : KID_HELP[kid.mode % KM_COUNT];
         kf.card = 1;
         kf.staff = 1;
         kf.card_n = 0;
@@ -5222,7 +5403,7 @@ static uint32_t kid_staff_setup(uint32_t now)
             p = *e ? e + 1 : e;
         }
         kf.card_y = (int16_t)(KID_ST_Y0 + (KID_ST_Y1 - KID_ST_Y0 - ((int32_t)kf.card_n * 18 - 4)) / 2);
-        return 0xCA4D0000u + kid.mode + (kid_art(kid.fr) << 4);   /* (another friend: its colour) */
+        return 0xCA4D0000u + kid.mode + ((uint32_t)kw.on << 8) + (kid_art(kid.fr) << 4);   /* (another friend: its colour) */
     }
     if (kid.mode == KM_LAB && !kw.on) {                   /* the SOUND LAB: its four cards, no staff */
         kf.staff = 0;
@@ -5441,7 +5622,7 @@ static int32_t kw_at(void)                                      /* the column sh
 {
     if (song.playing) {
         uint32_t len = trk[0].p[P_SLEN] > 0 ? (uint32_t)trk[0].p[P_SLEN] : 1u;
-        return (int32_t)(trk[0].seq_idx % len);
+        return (int32_t)(trk[0].seq_idx % len / 2u);             /* (two steps a column) */
     }
     return kw.cur;
 }
@@ -5480,8 +5661,8 @@ static uint16_t kw_px(int32_t x, int32_t y)
     if (c >= 0 && c < (int32_t)KW_PAGE) {
         col = page * (int32_t)KW_PAGE + c;
         cx = KW_X0 + c * KW_CW + KW_CW / 2 - 1;
-        for (j = 1; j >= 0; j--) {                                /* its notes: a friend in a coloured ball */
-            uint32_t n = kw.note[col][j], sh, key;
+        for (j = (int32_t)KW_NOTES - 1; j >= 0; j--) {            /* its notes: a friend in a coloured ball */
+            uint32_t n = kw.note[2 * col][j], sh, key;
             int32_t cy, dx, dy, r2;
             if (!n)
                 continue;
@@ -5503,6 +5684,17 @@ static uint16_t kw_px(int32_t x, int32_t y)
             }
             if (s <= 0 && dx >= -13 && dx <= 13 && y <= KW_Y(s) && (KW_Y(0) - y) % 12 == 0 && y >= KW_Y(0))
                 return KID_INK;                                    /* ledger lines under the staff */
+        }
+        for (j = 0; j < 2 * (int32_t)KW_NOTES; j++) {             /* the ones between the beats (LOOPS): small, between the columns */
+            int32_t cb = col - (j < (int32_t)KW_NOTES ? 0 : 1), dx = x - cx - (cb == col ? KW_CW / 2 : KW_CW / 2 - KW_CW), dy, r2;
+            uint32_t n = cb < page * (int32_t)KW_PAGE ? 0u : kw.note[2 * cb + 1][j % (int32_t)KW_NOTES], sh;
+            if (!n || dx < -6 || dx > 6)
+                continue;
+            s = kw_step((n & 31u) - 1u, &sh);
+            dy = y - KW_Y(s);
+            r2 = dx * dx + dy * dy;
+            if (r2 <= 38)
+                return r2 >= 24 ? KID_INK : KID_NOTE_COL[(SPC[((s % 7) + 7) % 7] + sh) % 12u];
         }
         if ((col + 1) % 4 == 0 && x == KW_X0 + c * KW_CW + KW_CW - 1 && y >= KW_Y(10) && y <= KW_Y(2))
             return KID_INK;                                        /* a barline: four beats a measure */
@@ -5562,6 +5754,7 @@ static uint32_t kid_name_sig(uint32_t now)
     return h;
 }
 
+#include "kid_loops_ui.c"                      /* LOOPS: its cards and the song */
 #include "kid_menu_ui.c"                       /* the menu, and ALGORITHM's strip of pictures */
 
 /* draw x0 .. x1-1, y0 .. y1-1: strips into the canvas's two halves, one drawn while the other goes out */
@@ -5600,7 +5793,7 @@ static void kid_paint(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
             }
             for (x = x0; x < x1; x++)
                 *p++ = swap16(kn.on ? kid_menu_px(x, yy) : kn.strip_ms && yy < KN_STRIP_H && !kid.name_on ? kid_strip_px(x, yy) : mk.naming ? kid_make_name_px(x, yy) : kid.name_on ? kid_name_px(x, yy)
-                              : yy < (int32_t)KID_BAND_Y ? (kw.on ? kw_px(x, yy) : kid.mode == KM_GRID ? kid_grid_px(x, yy) : kid_view_px(x, yy)) : kid_band_px(x, yy));
+                              : yy < (int32_t)KID_BAND_Y ? (kw.on ? kw.loops ? kid_loops_px(x, yy) : kw_px(x, yy) : kid.mode == KM_GRID ? kid_grid_px(x, yy) : kid_view_px(x, yy)) : kid_band_px(x, yy));
         }
         lcd_blit((uint32_t)x0, (uint32_t)y, w, (uint32_t)n, px);
         buf ^= 1u;
@@ -5612,18 +5805,18 @@ static void kw_draw(uint32_t now, uint32_t band)
 {
     int32_t at = kw_at(), page = at / (int32_t)KW_PAGE, c;
     uint32_t sig = 0x9E3779B9u ^ (uint32_t)page * 977u ^ (song.playing ? 1u : (uint32_t)kw.cur << 8) ^ kid.night << 20;
-    for (c = page * (int32_t)KW_PAGE; c < (page + 1) * (int32_t)KW_PAGE; c++)
-        sig = sig * 31u + kw.note[c][0] * 257u + kw.note[c][1];
+    for (c = 2 * page * (int32_t)KW_PAGE; c < 2 * (page + 1) * (int32_t)KW_PAGE; c++)
+        sig = (sig * 31u + kw.note[c][0] * 257u + kw.note[c][1]) * 31u + kw.note[c][2];
     sig = sig * 31u + kw.band[0] + kw.band[1] * 64u + kw.band[2] * 4096u;
     if (song.playing) {                                           /* the friend of the column hops over it */
         uint32_t ph = (now - kw.col_ms) * 256u / (kid_beat_ms() ? kid_beat_ms() : 500u), hop;
         if (at != kw.col) {
             kw.col_ms = now;
             ph = 0;
-            if (kw.note[at][0])
-                kw.hop_fr = kw.band[(kw.note[at][0] >> 5) % 3u];
-            else if (kw.note[at][1])
-                kw.hop_fr = kw.band[(kw.note[at][1] >> 5) % 3u];
+            if (kw.note[2 * at][0])
+                kw.hop_fr = kw.band[(kw.note[2 * at][0] >> 5) % 3u];
+            else if (kw.note[2 * at + 1][0])
+                kw.hop_fr = kw.band[(kw.note[2 * at + 1][0] >> 5) % 3u];
         }
         ph = ph > 256u ? 256u : ph;
         hop = ph * (256u - ph) * 16u / 16384u;                    /* (0 .. 16 px) */
@@ -5694,6 +5887,10 @@ static void kid_draw(void)
             return;
         }
         kid_frame_setup(now);
+    }
+    if (KL_ON()) {
+        kid_loops_draw(now, band);
+        return;
     }
     if (kw.on) {
         kw_draw(now, band);
