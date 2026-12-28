@@ -1671,8 +1671,10 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   const hm = same(); turn(EN.PRESETS, 1); const hs = same(); turn(EN.PRESETS, -1);
   check(`..and it plays them, not the kit's (${Math.round(hm)} and ${Math.round(hs)} Hz)`, Math.abs(hm / hs - 1) > 0.1);
   goMode(0); check("1 FRIEND: MY BEAT plays on, with them", ex.web_kid_beat() === 21 && dr(0).on);
-  goMode(14); let n = 0; while (ex.web_kid_wbeat() !== 22 && n++ < 30) tap(B.SEQ);
-  check("LOOPS: SEQ has MY BEAT, with them", ex.web_kid_wbeat() === 22 && dr(0).on);
+  goMode(14); let n = 0; while (ex.web_kid_wbeat() !== 0 && n++ < 30) tap(B.SEQ);
+  tap(B.SEQ); check("LOOPS: SEQ from NO BEAT has MY BEAT first, with them", ex.web_kid_wbeat() === 22 && dr(0).on);
+  const order = []; for (let i = 0; i < 22; i++) { tap(B.SEQ); order.push(ex.web_kid_wbeat()); }
+  check(`..then the 21 others, and NO BEAT (${order.join(" ")})`, order.join() === [...Array(21).keys()].map((i) => i + 1).concat(0).join());
   n = 0; while (ex.web_kid_wbeat() !== 0 && n++ < 30) tap(B.SEQ);
 
   goMode(15); render(4500);
@@ -1686,6 +1688,10 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   // back to how the tests after this expect it
   goMode(11); turn(EN.PRESETS, 1); while (ex.web_kid_grid_kit() !== kit0) turn(EN.PRESETS, 1);
   ex.web_buttons(1 << B.REC); render(2300); ex.web_buttons(0); render(100);
+  goMode(14); n = 0; while (ex.web_kid_wbeat() !== 0 && n++ < 30) tap(B.SEQ);
+  tap(B.SEQ); check("LOOPS with no beat made: SEQ goes from NO BEAT to DANCE", ex.web_kid_wbeat() === 1);
+  n = 0; while (ex.web_kid_wbeat() !== 0 && n++ < 30) tap(B.SEQ);
+  check("..and from BREAK to NO BEAT", n === 21);
   goMode(0); ex.web_kid_friend_set(1); render(50); ex.web_kid_friend_set(0); render(300);
 }
 

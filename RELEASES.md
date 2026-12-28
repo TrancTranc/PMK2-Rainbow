@@ -29,7 +29,8 @@ website, the installer and the browser version, and makes a GitHub release with 
 - MY DRUMS, the first picture in SONG: pick a friend for each of the four drums. The elephant goes BOOM, the crab claps, the
   cow has a cowbell and the rocket goes ZAP; there are 16. Then the knobs make that drum big or small, short or long, dark
   or bright, and crunchy, and the friend changes with it. REC makes a surprise.
-- Those drums are one more kit on PRESETS in MY BEAT, so they play in LOOPS and WRITE too. An idea from TrancTranc on GitHub.
+- Those drums are one more kit on PRESETS in MY BEAT, so they play in LOOPS and WRITE too. SEQ there has MY BEAT
+  first, one press from NO BEAT. An idea from TrancTranc on GitHub.
 - Songs you already wrote are still there, a page to a loop. SAVE goes straight to your song and back.
 - What HOME did in four places is a tap of REC now: BEFORE and AFTER in the SOUND LAB, a surprise in MY FRIEND, wiping a
   drum in MY BEAT and a column in WRITE. Holding REC for 2 seconds still starts a new one.

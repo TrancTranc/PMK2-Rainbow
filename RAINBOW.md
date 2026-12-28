@@ -27,7 +27,7 @@ at the next power-on.
 | GLO | Tap: FREEZE. The sound freezes in place and the friend turns to ice. Tap again: RADIO. Only the middle of the sound, as from a little old radio, and the friend in old photo browns. |
 | | Two effects a button: a tap turns on its first (the button lit), the next tap its second (the button blinking), the next tap turns it off. One at a time: a tap on another button switches to that one's first. They change the friend's sound only: the beat plays on as it was. An effect stays on until it's tapped off or the FM-1 is switched off. HICCUP, BUZZ, BACKWARDS, SLEEPY and FREEZE start again on every new note of the friend's (a key, GUESS, COPY ME, WRITE's song), so a key pressed after the tap always sounds; HICCUP, BUZZ and BACKWARDS stop a quarter second after the friend goes quiet, and FREEZE holds what it caught. |
 | PLAY | Starts and stops the beat: drums and a bass line that is always in key, so anything played fits. The friend dances. |
-| SEQ | The next beat (21): DANCE, MARCH, SPOOKY, ROCK, DISCO, HIP HOP, TRAIN, SAMBA, REGGAE, LULLABY, HOEDOWN, LOFI, ACID, POLKA, BOSSA, FUNK, SKA, TRAP, SALSA, SHUFFLE, BREAK (Felucca's own drum loop, played back as it was made, at 120 BPM). Then MY BEAT, once the child has made one. |
+| SEQ | The next beat (21): DANCE, MARCH, SPOOKY, ROCK, DISCO, HIP HOP, TRAIN, SAMBA, REGGAE, LULLABY, HOEDOWN, LOFI, ACID, POLKA, BOSSA, FUNK, SKA, TRAP, SALSA, SHUFFLE, BREAK (Felucca's own drum loop, played back as it was made, at 120 BPM). Then MY BEAT, once the child has made one. In LOOPS and WRITE: NO BEAT, MY BEAT, then the 21. |
 | ARP | Sparkle: a held key plays up and down by itself. In ACCORDION it has three settings, one a press: SPARKLE TUNE (the white keys sparkle while the black keys' chords hold steady), SPARKLE ALL (the chords sparkle too) and off. |
 | REC | In SOUND LAB, MY FRIEND, MY DRUMS, MY BEAT, LOOPS and WRITE it does something else (see each). Everywhere else, the next sky (rainbow, stars, hearts, bubbles, flowers, confetti, clouds, snow, autumn leaves, desert, the street, under the sea, rain, fireworks, and the secret northern lights), with confetti. |
 | HOME | The menu: PLAY, GAMES, SONG or a SURPRISE friend ([below](#the-menu)). Held for 1 second it opens the grown-ups' VOLUME instead (below). |
@@ -172,7 +172,8 @@ plays. It starts with a kick on every beat, so PLAY has something to play.
 | REC held 2 s | A new, empty beat. |
 
 The beat stays on in every other setting and with every friend, so the child can play over it, until SEQ picks another. It has no
-bass line. SEQ and WRITE have it after BREAK (when there is something in it). It is kept over power-off, in 13 bytes of the
+bass line. When there is something in it, SEQ has it between BREAK and DANCE. In LOOPS and WRITE it comes first, one
+press from NO BEAT. It is kept over power-off, in 13 bytes of the
 settings that no engine uses (`favorites.factory[10][24..31]` and `[11][24..28]`), written 4 seconds after the last change while
 stopped, and on leaving MY BEAT. Switched off while the beat plays, the last changes are lost.
 

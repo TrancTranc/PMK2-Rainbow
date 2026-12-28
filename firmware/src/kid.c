@@ -3158,10 +3158,11 @@ static void kid_input(void)
             }
             if (KG_ON())
                 break;
-            if (kw.on) {                          /* WRITE: no beat, then each of them (MY BEAT once it is made) */
-                kw.beat = (uint8_t)((kw.beat + 1u) % (KB_COUNT + 1u));
-                if (kw.beat == KB_MINE + 1u && !kid_grid_made())
-                    kw.beat = 0;
+            if (kw.on) {                          /* LOOPS, WRITE: no beat, MY BEAT once it is made, then the others */
+                if (kw.beat == 0u && kid_grid_made())
+                    kw.beat = KB_MINE + 1u;
+                else
+                    kw.beat = (uint8_t)(kw.beat == KB_MINE + 1u ? 1u : (kw.beat + 1u) % (KB_MINE + 1u));
                 if (kw.beat)
                     kid.beat = (uint8_t)(kw.beat - 1u);
                 kid_beat_load();

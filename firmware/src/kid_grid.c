@@ -9,7 +9,7 @@
  *   KNOB 1       big, low drums or small, high ones; KNOB 2 night, as everywhere; KNOB 3 echo; KNOB 4 swing
  *   REC          wipes the chosen drum's steps; again, they are back. Held 2 s: a new, empty beat
  *   top row      the effects, on the drums
- * It is KID_BEATS' last one (KB_MINE): SEQ and WRITE have it after BREAK once there is something in it, and it stays on
+ * It is KID_BEATS' last one (KB_MINE): once there is something in it SEQ has it after BREAK, before DANCE, and in LOOPS and WRITE first, after NO BEAT, and it stays on
  * when the friend changes. Kept over power-off in 13 bytes of the settings no engine uses (kid_grid_byte) */
 #define KG_ROWS 4u
 #define KG_STEPS 16u
