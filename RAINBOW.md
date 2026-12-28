@@ -13,7 +13,7 @@ at the next power-on.
 | --- | --- |
 | Keys | Play the friend's sound. The note's letter shows big in the band at the bottom, in its own color, and the friend hops. A music staff drops in at the top and writes the note (see below). |
 | PRESETS | Next or previous friend (103 of them, and a secret one; each with its own picture, sound, home sky and favorite beat). The ones the child made in MY FRIEND come one step left of DUCKY. |
-| ALGORITHM | How the keys play, one step per turn, inside the place HOME's menu went to ([below](#the-menu)). PLAY has MY FRIEND, SOUND LAB, 1 FRIEND, 3 FRIENDS, STRUM and ACCORDION. GAMES has GUESS, FOLLOW, CHORDS, COPY ME, ECHO BEAT and HIGH OR LOW. SONG has MY BEAT, LOOPS and WRITE. |
+| ALGORITHM | How the keys play, one step per turn, inside the place HOME's menu went to ([below](#the-menu)). PLAY has MY FRIEND, SOUND LAB, 1 FRIEND, 3 FRIENDS, STRUM and ACCORDION. GAMES has GUESS, FOLLOW, CHORDS, COPY ME, ECHO BEAT and HIGH OR LOW. SONG has MY DRUMS, MY BEAT, LOOPS and WRITE. |
 | SELECT | The beat slower or faster (SLOW, WALK, FAST). |
 | KNOB 1 | Big and small. Low notes make a big friend, high notes a small one. OCT- and OCT+ do the same. In the games (GUESS to HIGH OR LOW) none of them change it, and it is as you left it when you come out. |
 | KNOB 2 | Day to night. The sky darkens, the sun sets, the moon comes out, and the sound gets softer and darker. |
@@ -27,9 +27,9 @@ at the next power-on.
 | GLO | Tap: FREEZE. The sound freezes in place and the friend turns to ice. Tap again: RADIO. Only the middle of the sound, as from a little old radio, and the friend in old photo browns. |
 | | Two effects a button: a tap turns on its first (the button lit), the next tap its second (the button blinking), the next tap turns it off. One at a time: a tap on another button switches to that one's first. They change the friend's sound only: the beat plays on as it was. An effect stays on until it's tapped off or the FM-1 is switched off. HICCUP, BUZZ, BACKWARDS, SLEEPY and FREEZE start again on every new note of the friend's (a key, GUESS, COPY ME, WRITE's song), so a key pressed after the tap always sounds; HICCUP, BUZZ and BACKWARDS stop a quarter second after the friend goes quiet, and FREEZE holds what it caught. |
 | PLAY | Starts and stops the beat: drums and a bass line that is always in key, so anything played fits. The friend dances. |
-| SEQ | The next beat (21): DANCE, MARCH, SPOOKY, ROCK, DISCO, HIP HOP, TRAIN, SAMBA, REGGAE, LULLABY, HOEDOWN, LOFI, ACID, POLKA, BOSSA, FUNK, SKA, TRAP, SALSA, SHUFFLE, BREAK (Felucca's own drum loop, played back as it was made, at 120 BPM). Then MY BEAT, once the child has made one. |
+| SEQ | The next beat (21): DANCE, MARCH, SPOOKY, ROCK, DISCO, HIP HOP, TRAIN, SAMBA, REGGAE, LULLABY, HOEDOWN, LOFI, ACID, POLKA, BOSSA, FUNK, SKA, TRAP, SALSA, SHUFFLE, BREAK (Felucca's own drum loop, played back as it was made, at 120 BPM). Then MY BEAT, once the child has made one. In LOOPS and WRITE: NO BEAT, MY BEAT, then the 21. |
 | ARP | Sparkle: a held key plays up and down by itself. In ACCORDION it has three settings, one a press: SPARKLE TUNE (the white keys sparkle while the black keys' chords hold steady), SPARKLE ALL (the chords sparkle too) and off. |
-| REC | In SOUND LAB, MY FRIEND, MY BEAT, LOOPS and WRITE it does something else (see each). Everywhere else, the next sky (rainbow, stars, hearts, bubbles, flowers, confetti, clouds, snow, autumn leaves, desert, the street, under the sea, rain, fireworks, and the secret northern lights), with confetti. |
+| REC | In SOUND LAB, MY FRIEND, MY DRUMS, MY BEAT, LOOPS and WRITE it does something else (see each). Everywhere else, the next sky (rainbow, stars, hearts, bubbles, flowers, confetti, clouds, snow, autumn leaves, desert, the street, under the sea, rain, fireworks, and the secret northern lights), with confetti. |
 | HOME | The menu: PLAY, GAMES, SONG or a SURPRISE friend ([below](#the-menu)). Held for 1 second it opens the grown-ups' VOLUME instead (below). |
 | SAVE | Your own song, in [LOOPS](#loops) or WRITE (below), whichever was open last. SAVE again goes back to playing. |
 | HOME held 1 s, then OCT- / OCT+ | The grown-ups' VOLUME: the most the MASTER knob can give (below). |
@@ -53,7 +53,7 @@ opens on the place the child is in, so HOME twice changes nothing.
 | --- | --- | --- |
 | C | PLAY | MY FRIEND, SOUND LAB, 1 FRIEND, 3 FRIENDS, STRUM, ACCORDION |
 | D | GAMES | GUESS, FOLLOW, CHORDS, COPY ME, ECHO BEAT, HIGH OR LOW |
-| E | SONG | MY BEAT, LOOPS, WRITE |
+| E | SONG | MY DRUMS, MY BEAT, LOOPS, WRITE |
 | F | SURPRISE | A surprise friend, with confetti |
 
 ALGORITHM stays inside a place, and shows its pictures in a strip at the top for 2 seconds. Each place opens where it was left,
@@ -68,6 +68,7 @@ English in the translated versions for now. On the SMK-37 it builds, but nobody 
 | Setting | What the keys do |
 | --- | --- |
 | MY FRIEND | The child makes a friend and names it; the keys play it as it is made ([below](#my-friend)). |
+| MY DRUMS | In SONG. The child picks who plays each drum, and shapes its sound ([below](#my-drums)). |
 | MY BEAT | In SONG. The keys are a drum grid: the child's own beat ([below](#my-beat)). |
 | SOUND LAB | Each key plays its note, and the knobs shape the friend's sound ([below](#sound-lab)). |
 | 1 FRIEND | Each key plays its note. |
@@ -81,7 +82,7 @@ English in the translated versions for now. On the SMK-37 it builds, but nobody 
 | ECHO BEAT | A rhythm game, from Rainbow Wave. The friend plays a rhythm on G (its key lit, the band says LISTEN) and writes it on the staff as it plays: quarters, eighths (two together beamed, one alone flagged) and dotted quarters, the note sounding in orange. Then YOUR TURN: the child taps it back on any key, at any speed. What counts is the spacing of the taps against each other, each within about a third, and each one tapped turns green on the staff. Two right in a row and harder rhythms join in, three wrong and an easier one. PLAY hears it again. The card shows for 3 seconds first, then makes way for the staff. |
 | HIGH OR LOW | An ear game, from Rainbow Wave. Two notes play, then OCT+ and OCT- blink: OCT+ if the second was higher, OCT- if lower. An octave apart at first, closer as three in a row come right, down to a half step; two wrong and a step easier. No key lights while the notes play, so the keys never give the answer away, until a miss: then the same two play again with their keys lit. PLAY hears them again. OCT+ and OCT- don't change the friend's size here. |
 
-Each setting has a picture, for children who do not read yet: a face half painted (MY FRIEND), a drum with its steps (MY BEAT), a flask (SOUND LAB), a smiling face, three singing friends, a harp, an accordion, a
+Each setting has a picture, for children who do not read yet: a face half painted (MY FRIEND), a toy drum and a star (MY DRUMS), a drum with its steps (MY BEAT), a flask (SOUND LAB), a smiling face, three singing friends, a harp, an accordion, a
 speech bubble with a note and a question mark, piano keys with one lit, and two bubbles trading notes. It shows beside the setting's name when ALGORITHM turns,
 and stays at the left of the band while any setting but 1 FRIEND is on.
 
@@ -152,7 +153,7 @@ for now. On the SMK-37 it builds, but nobody has tried it there.
 
 ## MY BEAT
 
-The first picture in SONG: a drum grid, for a beat of the child's own. Four drums with faces (a kick, a snare, a
+The second picture in SONG: a drum grid, for a beat of the child's own. Four drums with faces (a kick, a snare, a
 hi-hat and a clap), each with a row of 16 steps. The numbers over them count the beats, 1 2 3 4. A drum opens its mouth when it
 plays. It starts with a kick on every beat, so PLAY has something to play.
 
@@ -161,7 +162,7 @@ plays. It starts with a kick on every beat, so PLAY has something to play.
 | White keys | The 16 steps, left to right. A key puts the chosen drum on its step, or takes it off. The lit keys are its steps, and the light runs along them while it plays. |
 | First four black keys | Choose a drum, and hear it. OCT- and OCT+ do too. The other black keys do nothing, and stay dark. |
 | PLAY, SELECT | Start and stop; slower and faster. |
-| PRESETS | The kit, from the drum friends: SCISSORS, BEAT BOT, TOY DRUM, BONGO (its fourth drum is a conga), MONKEY and TRAIN (a cymbal), BOOMBOX. |
+| PRESETS | The kit, from the drum friends: SCISSORS, BEAT BOT, TOY DRUM, BONGO (its fourth drum is a conga), MONKEY and TRAIN (a cymbal), BOOMBOX. Then MY DRUMS, the child's own ([below](#my-drums)). |
 | KNOB 1 | Big, low drums, or small, high ones. |
 | KNOB 2 | Day to night, as everywhere. |
 | KNOB 3 | Echo. |
@@ -171,13 +172,39 @@ plays. It starts with a kick on every beat, so PLAY has something to play.
 | REC held 2 s | A new, empty beat. |
 
 The beat stays on in every other setting and with every friend, so the child can play over it, until SEQ picks another. It has no
-bass line. SEQ and WRITE have it after BREAK (when there is something in it). It is kept over power-off, in 13 bytes of the
+bass line. When there is something in it, SEQ has it between BREAK and DANCE. In LOOPS and WRITE it comes first, one
+press from NO BEAT. It is kept over power-off, in 13 bytes of the
 settings that no engine uses (`favorites.factory[10][24..31]` and `[11][24..28]`), written 4 seconds after the last change while
 stopped, and on leaving MY BEAT. Switched off while the beat plays, the last changes are lost.
 
 How it works: `firmware/src/kid_grid.c` is the sound and `kid_grid_ui.c` the picture. It is one more of `KID_BEATS`, with its
 steps written into track 4 as the other beats' are. It takes 80 bytes of memory. Its words are in English in the translated
 builds, except the drums' names.
+
+## MY DRUMS
+
+The first picture in SONG: a drum kit the child makes. Each of MY BEAT's four drums is played by a friend, big on the
+screen, with the other three underneath.
+
+| Control | What happens |
+| --- | --- |
+| Any key | Plays a drum: the first white key the first, then the second, third and fourth, and round again. That drum is chosen, and its keys light up. OCT- and OCT+ choose too. |
+| PRESETS | Who plays it. BOOM (ELEPHANT), THUMP (BEAR), SNARE (TOY DRUM), CLAP (CRAB), TICK (LADYBUG), SHAKE (BEE), CRASH (MONKEY), BONGO, STOMP (T-REX), TOCK (OWL), COWBELL (COW), ZAP (ROCKET), BOING (FROG), DING (STAR), SPLASH (WHALE), CLANK (ROBOT). |
+| KNOB 1 | Big and low, or small and high. |
+| KNOB 2 | Short, or long. The friend gets flat or tall. |
+| KNOB 3 | Dark, or bright. |
+| KNOB 4 | Crunch, like an old video game. The friend turns into blocks. |
+| REC | A surprise for the chosen drum. REC again brings back the one before. |
+| REC held 2 s | The four drums it began with. |
+| PLAY, SELECT, top row | As in MY BEAT. Its beat keeps going, so a change is heard in it. |
+
+The drums are one more kit on MY BEAT's PRESETS, so SEQ, LOOPS and WRITE play them with MY BEAT. If the child hasn't made a beat
+yet, there is one with all four drums in it to try them with. Looking in and changing nothing leaves MY BEAT as it was.
+They are kept over power-off with MY BEAT, in the 11 bytes after it (`favorites.factory[11][29..31]` and `[12][24..31]`).
+
+How it works: `firmware/src/kid_drums.c` is the sound and `kid_drums_ui.c` the picture. The sounds are Felucca's own drum
+voices (`KD_SOUND`), and `eng_drum.c` lets a lane of track 4 play one of them with settings of its own (`drum_own`). The
+words are in English in the translated builds.
 
 ## Stars and secrets
 

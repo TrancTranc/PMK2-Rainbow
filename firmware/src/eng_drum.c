@@ -59,6 +59,12 @@ typedef struct {
     uint8_t pad;
 } drum_lane_t;
 
+/* a drum of the child's own per lane of track 4 (Rainbow mode's MY DRUMS, kid_drums.c), over the kit's: its DVT_* and its
+ * parameters, TUNE in 1/16 semitone; TUNE, SNAP and DRV of the track still move it. CRUNCH 0 .. 8: fewer bits, a lower rate
+ * and a clip. All off (the full Felucca): nothing here is used */
+typedef struct { uint8_t on, role, decay, tone, extra, level, crunch; int16_t tune; } drum_own_t;
+static drum_own_t drum_own[DV_NLANE];
+
 static drum_lane_t drum_kit[NPART][DV_NLANE] __attribute__((section(".pool")));
 
 /* 1..3 named as the kit they play: aliases, never shown or offered (EDITOR_PROTOCOL.md: retired values) */
@@ -210,6 +216,10 @@ static void drum_note_on(track_t *t, voice_t *v)
         return;
     role = drum_gm(t->p, v->note, &st);
     lane = drum_lane(v->note);
+    if (t == &trk[3] && drum_own[lane].on) {
+        role = drum_own[lane].role;
+        st = 0;
+    }
     L = &K[(uint32_t)v->s[0] & (DV_NLANE - 1u)];
     if (L->owner == i + 1u)                              /* this voice played another lane: it stops there */
         L->owner = 0;
@@ -249,6 +259,29 @@ static int32_t drum_amp(track_t *t, voice_t *v, int32_t adsr)
     return 32767;
 }
 
+/* voice v's drum into k as it was designed, role r, or drum_own's; its CRUNCH, 0 for a kit's (out of line, as drum_crunch: the
+ * render's own loops stay as they were) */
+static int32_t __attribute__((noinline)) drum_own_to(const track_t *t, const voice_t *v, uint32_t r, dv_param_t *k)
+{
+    const drum_own_t *o = &drum_own[(uint32_t)v->s[0] & (DV_NLANE - 1u)];
+    dv_default(k, r);
+    if (t != &trk[3] || !o->on)
+        return 0;
+    k->decay = o->decay;
+    k->tone = o->tone;
+    k->extra = o->extra;
+    k->level = o->level;
+    k->tune = o->tune;
+    return o->crunch;
+}
+
+static void __attribute__((noinline)) drum_crunch(int32_t *y, uint32_t n, int32_t c)
+{
+    uint32_t i, hold = c > 7 ? 7u : c > 5 ? 3u : c > 2 ? 1u : 0u;   /* (22, 11, then 5.5 kHz) */
+    for (i = 0; i < n; i++)
+        y[i] = ((y[i & ~hold] + (16 << c)) >> (5 + c)) * (32 << c);   /* (rounded: a silence stays one) */
+}
+
 static void drum_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
     const int16_t *p = t->p;
@@ -256,6 +289,7 @@ static void drum_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     dv_param_t k;
     int32_t y[CTL], mb[CTL], acc = clamp(p[P_E5] * v->vel * 4, 0, 65536), drv = p[P_E7], g = 0, mk = 0;   /* acc Q16 */
     int32_t lv = clamp(p[P_LN0 + ((uint32_t)v->s[0] & (DV_NLANE - 1u))], 0, 127);
+    int32_t crunch;                                      /* (drum_own) */
     uint32_t i, r;
     vmod_t ml;                                           /* (only its amplitude ramp is read: voice_amp) */
     if (!L)
@@ -270,12 +304,13 @@ static void drum_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     if (n > CTL)
         n = CTL;
     r = L->role;
-    dv_default(&k, r);                                   /* the knobs move every lane from its design (64) */
+    crunch = drum_own_to(t, v, r, &k);                   /* the knobs move every lane from its design (64) */
+    drv += crunch * 12;                                  /* (track 4's own DRV is 0 then) */
     k.decay = (uint8_t)clamp(k.decay + p[P_E3] - 64, 0, 127);
     k.tone = (uint8_t)clamp(k.tone + p[P_E2] - 64, 0, 127);
     k.extra = (uint8_t)clamp(k.extra + p[P_E4] - 64, 0, 127);
     k.accent = (uint8_t)clamp(acc >> 9, 0, 127);         /* (Q16 -> 0..127) */
-    k.tune = (int16_t)(L->st * 16 + (p[P_E1] - 64) * 3);   /* +-12 semitones */
+    k.tune = (int16_t)(L->st * 16 + k.tune + (p[P_E1] - 64) * 3);   /* +-12 semitones */
     if (((const uint32_t *)&k)[0] != ((const uint32_t *)&L->key)[0] ||
         ((const uint32_t *)&k)[1] != ((const uint32_t *)&L->key)[1]) {
         dv_setup(&L->c, &k);                             /* (a parameter moved) */
@@ -286,6 +321,8 @@ static void drum_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     if (dv_uses_metal(L->c.type) && (L->v.live || L->v.trig))
         dv_metal_run(&L->mb, mb, n);
     dv_run(&L->c, &L->v, mb, y, n);
+    if (crunch)
+        drum_crunch(y, n, crunch);
     if (drv > 0) {                                       /* DRV: x1..x4 into the soft clip, the level kept (Q12) */
         g = 4096 + drv * 3 * 4096 / 127;
         mk = (int32_t)((19661u << 15) / (uint32_t)softclip((19661 * g) >> 12));

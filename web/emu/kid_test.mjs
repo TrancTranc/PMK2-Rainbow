@@ -4,7 +4,7 @@
 // Checks: it is on from power-up (the hello, then the friend's name in the band), a key sounds and shows its letter in the bubble,
 // PRESETS changes the friend (the band), every friend sounds at about the same level, MASTER is capped, PLAY starts
 // the beat, the top row's tapped effects (and that a key after the tap still sounds), the staff, the grown-ups' VOLUME and the limiter,
-// the SOUND LAB, MY BEAT, MY FRIEND, 21 beats on SEQ, REC's skies, and HOME + SAVE held 3 s leaves for the full Felucca. With OUT_DIR, a screenshot of each step (.ppm).
+// the SOUND LAB, MY BEAT, MY DRUMS, MY FRIEND, 21 beats on SEQ, REC's skies, and HOME + SAVE held 3 s leaves for the full Felucca. With OUT_DIR, a screenshot of each step (.ppm).
 import fs from "fs";
 
 const wasmPath = process.argv[2] || "build/emu/felucca.wasm", outDir = process.argv[3];
@@ -18,9 +18,9 @@ const raw = instance.exports, mem = raw.memory;
 // ALGORITHM turns inside one of the menu's places (kid_menu.c). The tests from before there was a menu count its steps along
 // one line, as the dial used to go: a step that crosses into another place goes there by HOME and the place's key
 const LINE = [12, 11, 10, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9], PLACE = (m) => m === 11 || m >= 13 ? 2 : m >= 4 && m <= 9 ? 1 : 0;
-const where = () => { const v = raw.web_kid_mode(); return { m: (v >> 8) & 1 ? raw.web_kid_loops() & 1 ? 14 : 13 : v & 255, wr: (v >> 8) & 1, busy: (v >> 9) & 1, menu: (v >> 10) & 1, sel: (v >> 12) & 3, strip: (v >> 16) & 1 }; };
+const where = () => { const v = raw.web_kid_mode(); return { m: (v >> 8) & 1 ? raw.web_kid_loops() & 1 ? 14 : 13 : (raw.web_kid_drums(0) >> 21) & 1 ? 15 : v & 255, wr: (v >> 8) & 1, busy: (v >> 9) & 1, menu: (v >> 10) & 1, sel: (v >> 12) & 3, strip: (v >> 16) & 1 }; };
 let heldButtons = 0;
-const ORDER = [[12, 10, 0, 1, 2, 3], [4, 5, 6, 7, 8, 9], [11, 14, 13]];
+const ORDER = [[12, 10, 0, 1, 2, 3], [4, 5, 6, 7, 8, 9], [15, 11, 14, 13]];
 function goMode(m) {
   if (PLACE(where().m) !== PLACE(m)) {
     raw.web_buttons(1 << 6); render(60); raw.web_buttons(0); render(60);
@@ -1547,7 +1547,7 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
     pks.push(beat().rms); shot(`grid_kit${kits.length}`);
     turn(EN.PRESETS, 1);
   } while (ex.web_kid_grid_kit() !== k0 && kits.length < 20);
-  check(`PRESETS: ${kits.length} kits, every drum heard${quiet.length ? " but " + quiet.join() : ""}`, kits.length === 7 && !quiet.length);
+  check(`PRESETS: ${kits.length} kits, MY DRUMS the last, every drum heard${quiet.length ? " but " + quiet.join() : ""}`, kits.length === 8 && new Set(kits).size === 7 && !quiet.length);
   check(`..about as loud as each other (${pks.map((v) => v.toFixed(3)).join(" ")})`, Math.max(...pks) < Math.min(...pks) * 2.6);
   check("..the steps stay", hits() === "1111,1010,5555,9000");
 
@@ -1592,6 +1592,107 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   check("an empty one: outside, the friend's own beat", ex.web_kid_beat() !== 21);
   for (let i = 0, was = 0; i < 22; i++) { tap(B.SEQ); if (ex.web_kid_beat() === 21) was++; if (i === 21) check("..and SEQ passes it by", was === 0); }
   ex.web_kid_friend_set(1); render(50); ex.web_kid_friend_set(0); render(300);
+}
+
+// MY DRUMS (kid_drums.c): SONG's first picture, left of MY BEAT: a friend for each of the four drums (PRESETS), KNOB 1 to 4 its size,
+// shape, brightness and crunch, REC a surprise and back; it is one more kit in MY BEAT, LOOPS and WRITE have it, and it is kept
+{
+  const dr = (r, e = ex) => { const v = e.web_kid_drums(r); return { snd: v & 15, size: ((v >> 4) & 15) - 4, len: ((v >> 8) & 15) - 4, bright: ((v >> 12) & 15) - 4, crunch: (v >> 16) & 15, on: (v >> 20) & 1, open: (v >> 21) & 1 }; };
+  const all = (e = ex) => [0, 1, 2, 3].map((r) => { const d = dr(r, e); return [d.snd, d.size, d.len, d.bright, d.crunch].join(" "); }).join();
+  const hits = (e = ex) => [0, 1, 2, 3].map((r) => e.web_kid_grid(r).toString(16)).join(), row = () => ex.web_kid_grid_set() & 15;
+  const turn = (r, d) => { raw.web_enc(r, d); render(150); };
+  const tap = (b, ms = 80) => { ex.web_buttons(1 << b); render(ms); ex.web_buttons(0); render(120); };
+  const key = (k) => { ex.web_keys(1 << k); render(60); ex.web_keys(0); render(60); };
+  const word = () => { let s = ""; for (let i = 0, c; (c = ex.web_kid_txt(i)); i++) s += String.fromCharCode(c); return s; };
+  const pic = () => new Uint16Array(mem.buffer, ex.web_screen(), 240 * 240).slice();
+  const hit = (k = [0, 2, 4, 6][row()]) => { // the chosen drum alone: how loud, how high, how long
+    render(1200); const x = []; ex.web_keys(1 << k);
+    for (let n = 0; n < 44100; n += 128) { if (n > 2600) ex.web_keys(0); ex.web_render(128); x.push(...new Float32Array(mem.buffer, ex.web_out_l(), 128)); }
+    let e = 0, d = 0, top = 0, end = 0; x.forEach((v, i) => { e += v * v; if (i) d += (v - x[i - 1]) ** 2; });
+    for (let i = 0; i + 882 < x.length; i += 882) { let s = 0; for (let j = i; j < i + 882; j++) s += x[j] ** 2; s = Math.sqrt(s / 882); top = Math.max(top, s); if (s > top * 0.1 && s > 0.001) end = i / 44.1; }
+    return { top, hz: Math.sqrt(d / e) * 22050 / Math.PI, end };
+  };
+  const en = !ex.web_kid_translated(), FIRST = "0 0 0 0 0,2 0 0 0 0,4 0 0 0 0,3 0 0 0 0";
+  goMode(11); const beat0 = hits(), kit0 = ex.web_kid_grid_kit();
+  turn(EN.ALGO, -1); shot("drums_card");
+  check("MY DRUMS: ALGORITHM one step left of MY BEAT, its card", dr(0).open && ex.web_kid_card() !== 0 && all() === FIRST);
+  turn(EN.ALGO, 1);
+  check("only a look: MY BEAT's kit and steps as they were", !dr(0).open && !dr(0).on && hits() === beat0 && ex.web_kid_grid_kit() === kit0);
+  turn(EN.ALGO, -1); render(1900);
+  peak = 0; key(0);
+  check(`a key: the first drum, heard (${peak.toFixed(2)}), the card gone, its word ("${word()}")`, row() === 0 && peak > 0.02 && !ex.web_kid_card() && (!en || word() === "BOOM"));
+  shot("drums");
+  key(2); const r1 = row(); key(4); const r2 = row(); key(6); const r3 = row(); key(7);
+  check("the next white keys: the others, and round again", r1 === 1 && r2 === 2 && r3 === 3 && row() === 0);
+  key(3); check("a black key: a drum too", row() === 1);
+  tap(B.OCTDN); check("OCT-: the next one", row() === 2); tap(B.OCTUP); tap(B.OCTUP);
+  check("..its keys are lit (" + ex.web_lit_keys().toString(16) + ")", row() === 0 && [0, 7, 14, 21].every((k) => (ex.web_lit_keys() >> k) & 1) && !((ex.web_lit_keys() >> 2) & 1));
+
+  // sixteen friends: every one heard, about as loud, and no two alike; every knob does something to every one
+  const res = [], words = new Set(), dull = [];
+  for (let i = 0; i < 16; i++) {
+    const at = hit(), n = dr(0).snd; res.push(at); render(1700); words.add(word());
+    const two = (r, f) => { turn(r, -4); const a = hit(); turn(r, 8); const b = hit(); turn(r, -4); if (!f(a, b)) dull.push(`${n}:${r - EN.K1 + 1}`); };
+    two(EN.K1, (a, b) => b.hz > a.hz * 1.15 || n === 2);                      // (the SNARE: mostly noise, its shell alone moves)
+    two(EN.K2, (a, b) => b.end > a.end * 1.2);
+    two(EN.K3, (a, b) => Math.abs(b.hz / a.hz - 1) > 0.02 || Math.abs(b.top / a.top - 1) > 0.1);
+    turn(EN.K4, 8); const c = hit(); turn(EN.K4, -8); if (Math.abs(c.hz / at.hz - 1) < 0.05) dull.push(`${n}:4`);
+    turn(EN.PRESETS, 1);
+  }
+  check(`PRESETS: 16 friends and round, a word each (${[...words].join(" ")})`, dr(0).snd === 0 && words.size === 16);
+  check(`..every one heard (rms ${Math.min(...res.map((r) => r.top)).toFixed(3)} to ${Math.max(...res.map((r) => r.top)).toFixed(3)})`, Math.min(...res.map((r) => r.top)) > 0.012 * ex.web_master_q12() / 2048 && Math.max(...res.map((r) => r.top)) < Math.min(...res.map((r) => r.top)) * 5);
+  check(`..and every knob heard on each${dull.length ? " but " + dull.join() : ""}`, !dull.length);
+  check("..all four drums as they were", all() === FIRST);
+
+  // the knobs on one drum leave the others alone; the screen drawn in pieces is the same drawn whole
+  turn(EN.K1, -9); turn(EN.K2, 2); const w2 = word(); turn(EN.K3, -1); turn(EN.K4, 3);
+  check(`KNOB 1 to 4 on the first (${all()})`, all() === "0 -4 2 -1 3,2 0 0 0 0,4 0 0 0 0,3 0 0 0 0" && (!en || (w2 === "LONG" && word() === "CRUNCH")));
+  key(2); turn(EN.PRESETS, -1); turn(EN.K1, 3); key(6); turn(EN.PRESETS, 7); turn(EN.K4, 8);
+  shot("drums_mine");
+  tap(B.PLAY); render(900); shot("drums_play"); tap(B.PLAY); render(1900);
+  const a = pic(); tap(B.HOME); tap(B.HOME); render(2000);
+  const b = pic(); let off = 0; for (let i = 0; i < a.length; i++) off += a[i] !== b[i];
+  check(`the screen, drawn piece by piece, is the same drawn whole (${off} px off)`, off === 0 && dr(0).open);
+
+  const mine = all();
+  tap(B.REC); const sur = all();
+  check("REC: a surprise for the chosen drum only", sur !== mine && sur.split(",").slice(0, 3).join() === mine.split(",").slice(0, 3).join());
+  tap(B.REC); check("REC again: the one before is back", all() === mine);
+
+  // MY BEAT has it as a kit, and PRESETS leaves it and comes back
+  turn(EN.ALGO, 1);
+  check("MY BEAT: with these drums, the beat there", dr(0).on && !dr(0).open && all() === mine);
+  render(1900); shot("drums_grid"); key(1); render(1700);
+  check(`..their words ("${word()}")`, !en || word() === "BOOM");
+  turn(EN.PRESETS, 1); const off1 = dr(0).on, kf = ex.web_kid_grid_kit(); turn(EN.PRESETS, -1);
+  check("PRESETS: the first kit after it, and back to it", !off1 && dr(0).on && kf === 12 && all() === mine);
+  const same = () => { goMode(11); render(300); tap(B.PLAY); const x = []; for (let k = 0; k < 44100; k += 128) { ex.web_render(128); x.push(...new Float32Array(mem.buffer, ex.web_out_l(), 128)); } tap(B.PLAY); render(1500); let e = 0, d = 0; x.forEach((v, i) => { e += v * v; if (i) d += (v - x[i - 1]) ** 2; }); return Math.sqrt(d / e) * 22050 / Math.PI; };
+  const step0 = hits(); if (hits() === "0,0,0,0") key(0);
+  const hm = same(); turn(EN.PRESETS, 1); const hs = same(); turn(EN.PRESETS, -1);
+  check(`..and it plays them, not the kit's (${Math.round(hm)} and ${Math.round(hs)} Hz)`, Math.abs(hm / hs - 1) > 0.1);
+  goMode(0); check("1 FRIEND: MY BEAT plays on, with them", ex.web_kid_beat() === 21 && dr(0).on);
+  goMode(14); let n = 0; while (ex.web_kid_wbeat() !== 0 && n++ < 30) tap(B.SEQ);
+  tap(B.SEQ); check("LOOPS: SEQ from NO BEAT has MY BEAT first, with them", ex.web_kid_wbeat() === 22 && dr(0).on);
+  const order = []; for (let i = 0; i < 22; i++) { tap(B.SEQ); order.push(ex.web_kid_wbeat()); }
+  check(`..then the 21 others, and NO BEAT (${order.join(" ")})`, order.join() === [...Array(21).keys()].map((i) => i + 1).concat(0).join());
+  n = 0; while (ex.web_kid_wbeat() !== 0 && n++ < 30) tap(B.SEQ);
+
+  goMode(15); render(4500);
+  const nor = new Uint8Array(mem.buffer, ex.web_nor(), ex.web_nor_size()).slice();
+  const { instance: i2 } = await WebAssembly.instantiate(fs.readFileSync(wasmPath), {}), e2 = i2.exports;
+  e2._initialize(); new Uint8Array(e2.memory.buffer, e2.web_nor(), e2.web_nor_size()).set(nor); e2.web_boot();
+  for (let i = 0; i < 700; i++) e2.web_render(128);
+  check(`off and on: the drums kept (${all(e2)}), and that they are the kit`, all(e2) === mine && dr(0, e2).on === 1 && hits(e2) === hits());
+  const g0 = hits(); ex.web_buttons(1 << B.REC); render(2300); ex.web_buttons(0); render(100);
+  check(`REC held 2 s: the first four again, the steps stay ("${word()}")`, all() === FIRST && hits() === g0 && (!en || word() === "NEW DRUMS"));
+  // back to how the tests after this expect it
+  goMode(11); turn(EN.PRESETS, 1); while (ex.web_kid_grid_kit() !== kit0) turn(EN.PRESETS, 1);
+  ex.web_buttons(1 << B.REC); render(2300); ex.web_buttons(0); render(100);
+  goMode(14); n = 0; while (ex.web_kid_wbeat() !== 0 && n++ < 30) tap(B.SEQ);
+  tap(B.SEQ); check("LOOPS with no beat made: SEQ goes from NO BEAT to DANCE", ex.web_kid_wbeat() === 1);
+  n = 0; while (ex.web_kid_wbeat() !== 0 && n++ < 30) tap(B.SEQ);
+  check("..and from BREAK to NO BEAT", n === 21);
+  goMode(0); ex.web_kid_friend_set(1); render(50); ex.web_kid_friend_set(0); render(300);
 }
 
 // MY FRIEND (kid_make.c): ALGORITHM three steps left of 1 FRIEND: PRESETS the body, SELECT the face, KNOB 1 to 4 the color, the
@@ -1780,8 +1881,8 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   const ends = [];
   algo(-9); ends.push(where().m); algo(9); ends.push(where().m); shot("strip_play");
   tap(B.HOME); key(9); ends.push(where().m); algo(-9); ends.push(where().m); algo(9); ends.push(where().m); shot("strip_games");
-  tap(B.HOME); key(11); ends.push(where().m); algo(9); ends.push(where().m); shot("strip_song"); algo(-9); ends.push(where().m); algo(2);
-  check(`ALGORITHM stays inside a place (${ends.join(" ")})`, ends.join() === "12,3,4,4,9,11,13,11");
+  tap(B.HOME); key(11); ends.push(where().m); algo(9); ends.push(where().m); shot("strip_song"); algo(-9); ends.push(where().m); algo(3);
+  check(`ALGORITHM stays inside a place (${ends.join(" ")})`, ends.join() === "12,3,4,4,9,11,13,15");
   tap(B.HOME); check("the menu from WRITE: on SONG", where().sel === 2);
   key(7); const p = where().m; tap(B.HOME); key(21); const g = where().m; tap(B.HOME); key(23); const w = where().m;
   check(`each place is where it was left, by the C D E an octave up too (${p}, ${g}, ${w})`, p === 3 && g === 9 && w === 13);
@@ -1825,7 +1926,8 @@ const tapB = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); ren
   tap(B.REC, 2300); check("..REC held there: a new song, all four empty", [0, 1, 2, 3].every((l) => /^[ .]+$/.test(loop(l))) && song() === "" && st().sel === 0);
   render(1700); shot("loops_empty");
   turn(EN.SELECT, -30); turn(EN.SELECT, 8);                                    // 100 BPM: a step 300 ms, 13230 samples
-  while (ex.web_kid_friend() !== 0) ex.web_enc(EN.PRESETS, 1), render(30);
+  ex.web_enc(EN.PRESETS, 1); render(30);                                       // (a turn away and back: DUCKY in the band's first place,
+  while (ex.web_kid_friend() !== 0) ex.web_enc(EN.PRESETS, -1), render(30);    // whoever was there and whoever played last)
   const S = 13230;
   // play notes [step, key, steps held] from the first step on, off samples early (-) or late
   const play = (tune, off = 0) => {

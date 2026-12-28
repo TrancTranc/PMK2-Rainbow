@@ -19,6 +19,8 @@ static const uint16_t KG_COL[KG_ROWS] = {RGB(242, 140, 40), RGB(255, 143, 177), 
 
 static int32_t kid_grid_face(uint32_t r, int32_t x, int32_t y)   /* the drum's face at (x, y), -1 none */
 {
+    if (kd.on)                                                    /* (MY DRUMS: its friend, hopping) */
+        return kw_sprite(kid_drum_fr(r), x - 2, y - KG_Y(r) + ((kgf.sing >> r) & 1u ? 18 : 14), 30);
     int32_t up = (kgf.sing >> r) & 1u ? 4 : 0, dx = x - 17, dy = y - KG_Y(r) + up, rad = 12 - kg.tune / 2;
     int32_t d = dx * dx + dy * dy, ex = dx < 0 ? dx + 5 : dx - 5;
     if (d > (rad + 2) * (rad + 2))
@@ -32,10 +34,14 @@ static int32_t kid_grid_face(uint32_t r, int32_t x, int32_t y)   /* the drum's f
     return KG_COL[r];
 }
 
+#include "kid_drums_ui.c"
+
 static uint16_t kid_grid_px(int32_t x, int32_t y)
 {
     int32_t r = (y - 22) / 40, i, m, dx, dy, d, c, on, play;
     uint16_t bg = RGB(30, 46, 90);
+    if (kd.open)
+        return kid_drums_px(x, y);
     if (kf.card && kid_staff_in(x, y, 0, 6))
         return kid_staff_px(x, y);
     if (y >= 22 && x < KG_X0 - 1 && (c = kid_grid_face((uint32_t)r, x, y)) >= 0)
@@ -86,6 +92,10 @@ static void kid_grid_draw(uint32_t now, uint32_t band)
     kgf.col = (int8_t)col;
     kgf.row = kg.row;
     kgf.sing = (uint8_t)sing;
+    if (kd.open) {
+        kid_drums_draw(now, band);
+        return;
+    }
     if (kid.full) {
         kid.full = 0;
         kid_paint(0, 0, 240, 240);

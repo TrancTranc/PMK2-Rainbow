@@ -566,6 +566,12 @@ EXPORT uint32_t web_kid_grid_set(void)                                         /
            (uint32_t)KG_ON() << 24;
 }
 EXPORT uint32_t web_kid_grid_kit(void) { return kg.kit; }
+EXPORT uint32_t web_kid_drums(uint32_t r)      /* (.. MY DRUMS: a drum's friend, SIZE SHAPE BRIGHT + 4, CRUNCH, */
+{
+    const kd_drum_t *d = kid_drum(r);
+    return d->snd | (uint32_t)(d->size + 4) << 4 | (uint32_t)(d->len + 4) << 8 | (uint32_t)(d->bright + 4) << 12 | (uint32_t)d->crunch << 16 |
+           (uint32_t)kd.on << 20 | (uint32_t)KD_ON() << 21;                    /*  they are the kit, its page is open) */
+}
 EXPORT uint32_t web_seq_at(void) { return trk[3].seq_idx; }                    /* .. and the step playing) */
 EXPORT int32_t web_kid_param(uint32_t i) { return i < P_COUNT ? trk[0].p[i] : 0; }     /* (.. a value of the friend's sound) */
 EXPORT uint32_t web_kid_cheer(void) { return kid.cheer_n | ((uint32_t)kid.cheer_on << 8); }   /* (kid_test.mjs: the cheer's notes left, and sounding) */

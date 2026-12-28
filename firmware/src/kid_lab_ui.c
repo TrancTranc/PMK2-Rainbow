@@ -12,18 +12,19 @@ static struct {
     uint16_t pal[16];                   /* the friend's colours, darker or lighter */
     int16_t cx, cy, rx, ry;             /* BRIGHT's glow round the friend, rx 0 none */
     uint16_t glow;                      /* .. how strong, 0 .. 256 in its middle */
-    uint8_t cards, turned;              /* the cards show (2: MY FRIEND's); the one whose knob was just turned, + 1 */
+    uint8_t cards, turned;              /* the cards show (2: MY FRIEND's, 3: MY DRUMS'); the one whose knob was just turned, + 1 */
+    int8_t val[4];                      /* MY DRUMS' settings (kid_drums_cards) */
 } klf;
 
-static const uint16_t *kid_lab_pal(const uint16_t *pal)
+static const uint16_t *kid_lab_pal(const uint16_t *pal, int32_t bright)
 {
     uint32_t i;
-    if (!kl.bright)
+    if (!bright)
         return pal;
     for (i = 0; i < 16u; i++) {
         uint32_t c = pal[i], g = (c >> 5) & 63u, dark = (c >> 11) + (c & 31u) + g / 2u < 24u;   /* (outlines stay) */
-        klf.pal[i] = kl.bright < 0 ? kid_mix(pal[i], RGB(22, 14, 58), (uint32_t)-kl.bright * 36u) :
-                     dark ? pal[i] : kid_mix(pal[i], RGB(255, 250, 206), (uint32_t)kl.bright * 18u);
+        klf.pal[i] = bright < 0 ? kid_mix(pal[i], RGB(22, 14, 58), (uint32_t)-bright * 36u) :
+                     dark ? pal[i] : kid_mix(pal[i], RGB(255, 250, 206), (uint32_t)bright * 18u);
     }
     return klf.pal;
 }
@@ -86,14 +87,18 @@ static int32_t kid_make_card_px(int32_t i, int32_t cx, int32_t cy);   /* (kid_ma
 
 static int32_t kid_lab_px(int32_t x, int32_t y)    /* a card at (x, y), -1 none */
 {
-    static const uint8_t ICON[4][8] = {            /* a sun, a stretch, a star, a wave: 8 x 8, twice the size */
+    static const uint8_t ICON[6][8] = {            /* a sun, a stretch, a star, a wave, a small one in a big, teeth: 8 x 8, twice the size */
         {0x18, 0x5A, 0x3C, 0xFF, 0xFF, 0x3C, 0x5A, 0x18}, {0x18, 0x3C, 0x7E, 0x18, 0x18, 0x7E, 0x3C, 0x18},
-        {0x18, 0x18, 0xFF, 0x7E, 0x3C, 0x7E, 0x66, 0x42}, {0x00, 0x60, 0xF0, 0x99, 0x0F, 0x06, 0x00, 0x00}};
+        {0x18, 0x18, 0xFF, 0x7E, 0x3C, 0x7E, 0x66, 0x42}, {0x00, 0x60, 0xF0, 0x99, 0x0F, 0x06, 0x00, 0x00},
+        {0xFF, 0x81, 0x81, 0x81, 0xF1, 0xF1, 0xF1, 0xFF}, {0x00, 0x88, 0xCC, 0xEE, 0xFF, 0xFF, 0x00, 0x00}};
+    static const uint8_t DRUMS[4] = {4, 1, 0, 5}, HUE[4] = {3, 1, 0, 2};   /* (MY DRUMS') */
     static const uint16_t COL[4] = {RGB(255, 214, 64), RGB(124, 224, 163), RGB(111, 211, 255), RGB(255, 143, 177)};
-    int32_t i = (x - 4) / 59, cx, cy, v, mid;
+    int32_t i = (x - 4) / 59, cx, cy, v, mid, drums = klf.cards == 3u;
+    uint16_t col;
     if (x < 4 || y < KL_Y0 || y >= KL_Y0 + KL_H || i > 3)
         return -1;
     cx = x - KL_X(i);
+    col = COL[drums ? HUE[i] : i];
     cy = y - KL_Y0;
     if (cx >= KL_W || !kw_in_box(cx, cy, 0, 0, KL_W - 1, KL_H - 1, 6))
         return -1;
@@ -103,14 +108,14 @@ static int32_t kid_lab_px(int32_t x, int32_t y)    /* a card at (x, y), -1 none 
         v = kid_make_card_px(i, cx, cy);
         return v >= 0 ? v : RGB(28, 28, 58);
     }
-    if (cx >= 20 && cx < 36 && cy >= 4 && cy < 20 && ((ICON[i][(cy - 4) / 2] >> (7 - (cx - 20) / 2)) & 1))
-        return COL[i];
+    if (cx >= 20 && cx < 36 && cy >= 4 && cy < 20 && ((ICON[drums ? DRUMS[i] : i][(cy - 4) / 2] >> (7 - (cx - 20) / 2)) & 1))
+        return col;
     if (cy >= 23 && cy < 29 && cx >= 7 && cx < 48) {   /* the setting: BRIGHT and SHAPE from the middle, the others from 0 */
-        v = i == 0 ? kl.bright * 5 : i == 1 ? kl.shape * 5 : (i == 2 ? kid.echo : kid.wiggle) * 5;
-        mid = i < 2 ? 27 : 7;
-        if (i < 2 && cx == mid)
+        v = drums ? klf.val[i] * 5 : i == 0 ? kl.bright * 5 : i == 1 ? kl.shape * 5 : (i == 2 ? kid.echo : kid.wiggle) * 5;
+        mid = i < (drums ? 3 : 2) ? 27 : 7;
+        if (mid == 27 && cx == mid)
             return KID_WHITE;
-        return (v >= 0 ? cx >= mid && cx <= mid + v && v : cx <= mid && cx >= mid + v) ? COL[i] : RGB(70, 76, 110);
+        return (v >= 0 ? cx >= mid && cx <= mid + v && v : cx <= mid && cx >= mid + v) ? col : RGB(70, 76, 110);
     }
     return RGB(28, 28, 58);
 }

@@ -1,15 +1,15 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 the Rainbow mode contributors (CREDITS.md) */
-/* Rainbow mode's MY BEAT, the sound half (kid.c includes this; kid_grid_ui.c draws it). The menu's SONG, its first
+/* Rainbow mode's MY BEAT, the sound half (kid.c includes this; kid_grid_ui.c draws it). The menu's SONG, its second
  * picture: a beat of the child's own, four drums by 16 steps.
  *   white keys   the 16 steps, left to right: a drum there, or not (the lit keys are the chosen drum's)
  *   black keys   the first four: choose a drum, and hear it (OCT- / OCT+ too)
  *   PLAY SELECT  start and stop, slower and faster, as everywhere
- *   PRESETS      the kit: the next drum friend's (SCISSORS, BEAT BOT, TOY DRUM ..)
+ *   PRESETS      the kit: the next drum friend's (SCISSORS, BEAT BOT, TOY DRUM ..), or MY DRUMS (kid_drums.c)
  *   KNOB 1       big, low drums or small, high ones; KNOB 2 night, as everywhere; KNOB 3 echo; KNOB 4 swing
  *   REC          wipes the chosen drum's steps; again, they are back. Held 2 s: a new, empty beat
  *   top row      the effects, on the drums
- * It is KID_BEATS' last one (KB_MINE): SEQ and WRITE have it after BREAK once there is something in it, and it stays on
+ * It is KID_BEATS' last one (KB_MINE): once there is something in it SEQ has it after BREAK, before DANCE, and in LOOPS and WRITE first, after NO BEAT, and it stays on
  * when the friend changes. Kept over power-off in 13 bytes of the settings no engine uses (kid_grid_byte) */
 #define KG_ROWS 4u
 #define KG_STEPS 16u
@@ -31,6 +31,17 @@ static struct {
 } kg;
 
 static void kid_beat_load(void);
+#define KG_FIRST 0x1111u                 /* the beat it starts with: a kick on every beat */
+static uint8_t *kid_grid_byte(uint32_t i);
+static uint32_t kid_grid_lane(uint32_t row);
+static void kid_grid_changed(void);
+static int kid_grid_made(void);
+static void kid_grid_strike(uint32_t row);
+static void kid_grid_choose(uint32_t row);
+static void kid_grid_hush(void);
+static void kid_grid_save(void);
+#include "kid_drums.c"                  /* MY DRUMS: the kit the child makes */
+#define KD_ON() (KG_ON() && kd.open)
 
 static uint8_t *kid_grid_byte(uint32_t i)       /* (DRUM and NOISE have a preset or a few: these are never favorites) */
 {
@@ -66,7 +77,8 @@ static void kid_grid_load(void)
     uint32_t i;
     kg.kit = (uint8_t)kid_grid_kit(kid_nf() - 1u, 1);
     kg.bpm = 100;
-    kg.hit[0] = 0x1111;                         /* (nothing kept: a kick on every beat, to begin with) */
+    kid_drums_load();
+    kg.hit[0] = KG_FIRST;                       /* (nothing kept) */
     if (*kid_grid_byte(KG_BYTES - 1u) != kid_grid_check())
         return;
     for (i = 0; i < KG_ROWS; i++)
@@ -96,6 +108,7 @@ static void kid_grid_save(void)
     *kid_grid_byte(10) = kg.swing;
     *kid_grid_byte(11) = kg.bpm;
     *kid_grid_byte(KG_BYTES - 1u) = (uint8_t)kid_grid_check();
+    kid_drums_save();
     settings_save();                            /* (written now, or once the transport stops) */
 }
 
@@ -110,7 +123,7 @@ static uint32_t kid_grid_lane(uint32_t row)     /* a drum's lane in the kit: kic
 {                                               /* a clap, BONGO's conga, MONKEY's and TRAIN's cymbal */
     static const uint8_t LANE[KG_ROWS] = {0, 1, 3, 2};
     uint32_t swaps = drum_swaps(&trk[3]);
-    return row < 3u ? LANE[row] : swaps & 1u ? 5u : swaps & 4u ? 7u : LANE[3];
+    return row < 3u || kd.on ? LANE[row % KG_ROWS] : swaps & 1u ? 5u : swaps & 4u ? 7u : LANE[3];
 }
 
 /* track 4's kit and its knobs: MY BEAT's (mine), or every other beat's, the plain one */
@@ -118,12 +131,15 @@ static void kid_grid_sound(track_t *t, int mine)
 {
     static const int16_t KIT[8] = DRUM_KIT_E;
     const kid_sound_t *s = kid_snd(kg.kit);
-    t->p[P_E0] = (int16_t)(mine && s->kit ? s->kit - 1 : KIT[0]);
+    int own = mine && kd.on;                    /* (MY DRUMS) */
+    kid_drums_put(mine);
+    t->p[P_E0] = (int16_t)(mine && !own && s->kit ? s->kit - 1 : KIT[0]);
     t->p[P_E1] = (int16_t)(KIT[1] + (mine ? kg.tune * 11 : 0));   /* (a little over 2 semitones a step) */
-    t->p[P_DIST] = mine ? s->dist : 0;
+    t->p[P_DIST] = mine && !own ? s->dist : 0;
     t->p[P_DLY] = (int16_t)(mine ? kg.echo * 12 : 0);
     if (mine) {
-        t->p[P_LEVEL] = (int16_t)(s->level - 12);                 /* (under a friend, as the other beats) */
+        t->p[P_LEVEL] = (int16_t)(own ? KD_LEVEL : s->level - 12);
+                                                                /* (under a friend, as the other beats) */
         song.g[G_SWING] = (int16_t)(kg.swing * 8);
     }
 }
@@ -167,6 +183,10 @@ static void kid_grid_choose(uint32_t row)
 static void kid_grid_keys(uint32_t notes)       /* the keys pressed just now */
 {
     uint32_t k, p, b;
+    if (kd.open) {
+        kid_drums_keys(notes);
+        return;
+    }
     for (k = 0; k < 27u; k++) {
         if (!((notes >> k) & 1u))
             continue;
@@ -189,6 +209,10 @@ static void kid_grid_keys(uint32_t notes)       /* the keys pressed just now */
 
 static void kid_grid_home(void)                 /* REC: the drum's steps wiped, and back */
 {
+    if (kd.open) {
+        kid_drums_home();
+        return;
+    }
     if (kg.undo_row == kg.row + 1u) {
         kg.hit[kg.row] = kg.undo;
         kg.undo_row = 0;
@@ -205,6 +229,10 @@ static void kid_grid_home(void)                 /* REC: the drum's steps wiped, 
 
 static void kid_grid_knob(uint32_t k, int32_t d)   /* 0 big and small, 2 echo, 3 swing (1: night, kid_input) */
 {
+    if (kd.open) {
+        kid_drums_knob(k, d);
+        return;
+    }
     if (k == 0u)
         kg.tune = (int8_t)clamp(kg.tune + d, -4, 4);
     else if (k == 2u)
@@ -219,9 +247,17 @@ static void kid_grid_knob(uint32_t k, int32_t d)   /* 0 big and small, 2 echo, 3
     kid_hint(k == 0u ? KH_SIZE : k == 2u ? KH_ECHO : KH_SWING);
 }
 
-static void kid_grid_kit_turn(int32_t d)        /* PRESETS */
+static void kid_grid_kit_turn(int32_t d)        /* PRESETS: the drum friends' kits, then MY DRUMS */
 {
-    kg.kit = (uint8_t)kid_grid_kit(kg.kit, d);
+    uint32_t to = kid_grid_kit(kd.on ? d > 0 ? kid_nf() - 1u : 0u : kg.kit, d);
+    if (kd.open) {
+        kid_drums_turn(d);
+        return;
+    }
+    kd.on = !kd.on && (d > 0 ? to <= kg.kit : to >= kg.kit);
+    if (!kd.on)
+        kg.kit = (uint8_t)to;
+    kid.full = 1;                               /* (the drums' faces) */
     kg.dirty = 1;
     kg.edit_ms = fm1_ms;
     kid_beat_load();                            /* (the fourth drum may be another lane) */
@@ -241,6 +277,10 @@ static void kid_grid_poll(uint32_t held)        /* every pass, in every mode */
         kg.clear_on = 0;
     if (kg.clear_on && fm1_ms - kg.clear_ms > 2000u) {   /* REC held 2 s: a new beat */
         kg.clear_on = 0;
+        if (kd.open) {
+            kid_drums_new();
+            return;
+        }
         kg.hit[0] = kg.hit[1] = kg.hit[2] = kg.hit[3] = 0;
         kg.undo_row = 0;
         kg.row = 0;
@@ -248,7 +288,7 @@ static void kid_grid_poll(uint32_t held)        /* every pass, in every mode */
         kid_beat_load();
         kid_hint(KH_NEWBEAT);
     }
-    if (kg.dirty && !song.playing && fm1_ms - kg.edit_ms > KG_SAVE_MS)
+    if (kg.dirty && !(kd.open && !kd.touched) && !song.playing && fm1_ms - kg.edit_ms > KG_SAVE_MS)
         kid_grid_save();
 }
 
@@ -264,6 +304,7 @@ static void kid_grid_enter(void)                /* (kid_mode_set) */
 
 static void kid_grid_leave(void)                /* the beat stays on, to play over; an empty one: the friend's own */
 {
+    kid_drums_close();
     kid_grid_hush();
     kid_grid_save();
     if (kid.beat == KB_MINE && !kid_grid_made()) {
